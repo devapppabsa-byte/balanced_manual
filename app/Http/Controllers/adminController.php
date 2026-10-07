@@ -81,10 +81,6 @@ class adminController extends Controller
 
 
 
-
-
-
-
 public function perfil_admin(){
 
 $inicio = request()->filled('fecha_inicio')
@@ -103,14 +99,7 @@ $fin = request()->filled('fecha_fin')
         ->endOfYear()
         ->utc();
 
-
-
-$departamentos = Departamento::orderby("created_at", "DESC")->get();
-
-
-
-
-
+$departamentos = Departamento::orderby("created_at", "ASC")->get();
 
     $sub = DB::table('indicadores_llenos as il')
         ->join('indicadores as i', 'i.id', '=', 'il.id_indicador')
@@ -135,19 +124,12 @@ $departamentos = Departamento::orderby("created_at", "DESC")->get();
         ->selectRaw("
             id_departamento,
             mes,
-            ROUND(SUM(promedio * ponderacion) / 100, 2) as cumplimiento_total
+            ROUND(SUM(promedio * ponderacion) / SUM(ponderacion), 2) as cumplimiento_total
         ")
         ->groupBy('id_departamento', 'mes')
         ->orderBy('mes')
         ->get()
         ->groupBy('id_departamento');
-
-
-
-
-
-
-
    
 
        return view('admin.perfil_admin', compact('departamentos', 'cumplimiento'));
@@ -155,17 +137,15 @@ $departamentos = Departamento::orderby("created_at", "DESC")->get();
     }
 
 
-
-
     public function configuraciones_llenado(){
 
         $bloqueo = Configuracion::valor('bloqueo_llenado_indicadores', '0');
 
-        return view('admin.configuraciones_llenado', compact('bloqueo'));
+        $activo_fecha_periodo = Configuracion::valor('fecha_periodo_manual', '0');
+
+        return view('admin.configuraciones_llenado', compact('bloqueo', 'activo_fecha_periodo'));
 
     }
-
-
 
 
     public function configuraciones_llenado_update(Request $request){
@@ -177,13 +157,20 @@ $departamentos = Departamento::orderby("created_at", "DESC")->get();
             ['valor' => $bloqueo]
         );
 
+        $fecha_periodo_manual = $request->has('fecha_periodo_manual') ? '1' : '0';
+
+        Configuracion::updateOrCreate(
+            ['clave' => 'fecha_periodo_manual'],
+            ['valor' => $fecha_periodo_manual]
+        );
+
         $autor = auth()->id();
 
         LogBalanced::create([
             'autor' => $autor,
             'accion' => "update_configuracion",
             'ip' => request()->ip(),
-            'descripcion' => "Se actualizo la configuracion 'bloqueo_llenado_indicadores' a: " . ($bloqueo === '1' ? 'activado' : 'desactivado'),
+            'descripcion' => "Se actualizo la configuracion 'bloqueo_llenado_indicadores' a: " . ($bloqueo === '1' ? 'activado' : 'desactivado') . " y 'fecha_periodo_manual' a: " . ($fecha_periodo_manual === '1' ? 'activado' : 'desactivado'),
         ]);
 
         session()->flash('success', 'Configuración actualizada correctamente');
@@ -191,8 +178,6 @@ $departamentos = Departamento::orderby("created_at", "DESC")->get();
         return redirect()->back();
 
     }
-
-
 
 
     public function agregar_usuario(Request $request){
@@ -242,9 +227,6 @@ $departamentos = Departamento::orderby("created_at", "DESC")->get();
 
 
     }
-
-
-
 
 
     public function agregar_departamento(Request $request){
@@ -330,12 +312,10 @@ $departamentos = Departamento::orderby("created_at", "DESC")->get();
 
          return back()->with("success", "El cliente fue agregado");
 
-
-
-
     }
 
 
+    
     public function eliminar_cliente(Cliente $cliente){
 
 

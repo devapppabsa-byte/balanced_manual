@@ -75,7 +75,7 @@
         </div>
 
         <div class="col-12 col-sm-12 col-md-4 col-lg-3 my-1">
-            <button class="btn btn-sm btn-danger w-100" data-mdb-ripple-init data-mdb-modal-init data-mdb-target="#deleteAllForanea">
+            <button class="btn btn-sm btn-danger w-100" data-mdb-ripple-init data-mdb-modal-init data-mdb-target="#deleteAllForanea" disabled>
                 <i class="fa-solid fa-trash me-1"></i>
                 Borrar todos
             </button>
@@ -112,6 +112,11 @@
                             <h4 class="text-dark" >{{$foranea->nombre}}</h4>
                             <small><b> Ultima actualizacion: </b>{{$foranea->updated_at->locale('es')->translatedFormat('d F Y')}}</small>
                         </div>
+                        <button class="btn btn-sm btn-outline-danger mt-3"
+                                data-mdb-ripple-init data-mdb-modal-init data-mdb-target="#deleteForanea{{$foranea->id}}" disabled>
+                            <i class="fa-solid fa-trash me-1"></i>
+                            Eliminar
+                        </button>
                     </div>
 
 
@@ -147,6 +152,43 @@
                                 </div>
                                 <div class="modal-footer">
 
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="modal fade" id="deleteForanea{{$foranea->id}}" tabindex="-1" aria-labelledby="deleteForaneaLabel{{$foranea->id}}" aria-hidden="true" data-mdb-backdrop="static">
+                        <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-content border-0 shadow-lg">
+                                <div class="modal-header bg-danger text-white border-0 py-3">
+                                    <h5 class="modal-title fw-bold" id="deleteForaneaLabel{{$foranea->id}}">
+                                        <i class="fa-solid fa-triangle-exclamation me-2"></i>
+                                        Eliminar {{$foranea->nombre}}
+                                    </h5>
+                                    <button type="button" class="btn-close btn-close-white" data-mdb-ripple-init data-mdb-dismiss="modal" aria-label="Close"></button>
+                                </div>
+                                <div class="modal-body py-4">
+                                    <div class="text-center mb-4">
+                                        <div class="mb-3">
+                                            <i class="fa-solid fa-trash text-danger" style="font-size: 3rem;"></i>
+                                        </div>
+                                        <h6 class="fw-semibold">¿Estás seguro de eliminar "{{$foranea->nombre}}" y todo su historial?</h6>
+                                        <small class="text-muted d-block mt-2">
+                                            Esta acción eliminará la información foránea y no se puede deshacer.
+                                        </small>
+                                    </div>
+                                    <form action="{{route('informacion.foranea.delete', $foranea->id)}}" method="POST">
+                                        @csrf @method('DELETE')
+                                        <div class="d-flex gap-2">
+                                            <button type="button" class="btn btn-outline-secondary flex-fill" data-mdb-ripple-init data-mdb-dismiss="modal">
+                                                Cancelar
+                                            </button>
+                                            <button type="submit" class="btn btn-danger flex-fill" data-mdb-ripple-init>
+                                                <i class="fa-solid fa-trash me-2"></i>
+                                                Eliminar
+                                            </button>
+                                        </div>
+                                    </form>
                                 </div>
                             </div>
                         </div>

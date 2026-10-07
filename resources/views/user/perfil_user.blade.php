@@ -118,24 +118,20 @@
         @forelse ($indicadores_list as $indicador)
         @php
 
-                $ultima_carga_indicador = IndicadorLleno::where('id_indicador', $indicador->id)->latest()->first();  
-                $carga_indicador = $ultima_carga_indicador?->created_at?->format('Y-m') ?? '0000-00';
-                $ahora = now()->format('Y-m');
-        @endphp     
+                $periodo_llenado = now()->subMonth()->format('Y-m');
+                $ya_llenado_periodo = IndicadorLleno::where('id_indicador', $indicador->id)
+                    ->where('final', 'on')
+                    ->whereRaw("DATE_FORMAT(fecha_periodo, '%Y-%m') = ?", [$periodo_llenado])
+                    ->exists();
+        @endphp
 
-        @if ($carga_indicador === $ahora)
+        @if ($ya_llenado_periodo)
 
-
-
-          @if ($carga_indicador === $ahora)
             <div class="col-auto m-2">
-              
-              <a href="{{route('show.indicador.robusto.user', $indicador->id)}}" class="btn btn-primary btn-sm">
-                <i class="fa fa-check"></i>  {{$indicador->nombre}}
-              </a>
+                <a href="{{route('show.indicador.robusto.user', $indicador->id)}}" class="btn btn-primary btn-sm">
+                    <i class="fa fa-check"></i>  {{$indicador->nombre}}
+                </a>
             </div>
-          @endif
-
 
         @else
           <div class="col-auto m-2">

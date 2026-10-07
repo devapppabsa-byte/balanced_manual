@@ -17,6 +17,7 @@ use App\Http\Controllers\informacionForaneaController;
 use App\Http\Controllers\evaluacionProveedorController;
 use App\Http\Controllers\CamposForaneosImportController;
 use App\Http\Controllers\userController;
+use App\Http\Controllers\recordatorioController;
 use App\Models\CampoPrecargado;
 use App\Models\Indicador;
 use Illuminate\Support\Facades\Route;
@@ -261,6 +262,13 @@ Route::delete('/perfil_admin/logs/borrar', [adminController::class, 'logs_delete
 Route::delete('/perfil_admin/logs/borrar/{log}', [adminController::class, 'logs_delete_one'])->name('logs.delete.one')->middleware("auth:admin");
 
 
+//rutas de los recordatorios
+Route::get('/perfil_admin/recordatorios', [recordatorioController::class, 'index'])->name('recordatorios.show.admin')->middleware('auth:admin');
+Route::post('/perfil_admin/recordatorios/agregar', [recordatorioController::class, 'store'])->name('recordatorio.store')->middleware('auth:admin');
+Route::patch('/perfil_admin/recordatorios/editar/{recordatorio}', [recordatorioController::class, 'update'])->name('recordatorio.update')->middleware('auth:admin');
+Route::delete('/perfil_admin/recordatorios/eliminar/{recordatorio}', [recordatorioController::class, 'delete'])->name('recordatorio.delete')->middleware('auth:admin');
+
+
 
 
 
@@ -385,7 +393,7 @@ Route::get('perfil_admin/lista_indicadores/escudriñando_indicador/{indicador}/c
 
 
 //Rutas de el escudriño de datos pero ahora desde la vista de los usuarios
-Route::get('perfil_usuario/analizando_datos/{indicador}', [indicadorController::class, 'analizar_indicador_usuario'])->name('analizar.indicador.usuario');
+Route::get('perfil_usuario/analizando_datos/{indicador}', [indicadorController::class, 'analizar_indicador_usuario'])->name('analizar.indicador.usuario')->middleware('auth');
 
 Route::get('perfil_usuario/analizando_datos/{indicador}/comparar', [indicadorController::class, 'comparar_indicador_usuario'])->name('comparar.indicador.usuario')->middleware('auth');
 

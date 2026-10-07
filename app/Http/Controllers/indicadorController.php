@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 use Illuminate\Support\Facades\Http;
 use App\Http\Controllers\Controller;
 use App\Models\Admin;
+use App\Models\AdjuntoIndicador;
 use App\Models\AuxIndicadorForaneo;
 use App\Models\CampoForaneoInformacion;
 use Illuminate\Support\Str;
@@ -414,29 +415,37 @@ public function editar_campo(Request $request, $campo, $tipo_campo){
 
         $precargado = CampoPrecargado::findOrFail($campo);
         $old_unidad = $precargado->unidad_medida;
+        $old_nombre = $precargado->nombre;
         $precargado->unidad_medida = $request->unidad_medida;
+        if ($request->filled('nombre_campo') && $request->nombre_campo !== $old_nombre) {
+            $precargado->nombre = $request->nombre_campo;
+        }
         $precargado->update();
 
 
         $existe = DB::table('indicadores_llenos')
-            ->where('nombre_campo', $precargado->nombre)
+            ->where('id_indicador', $precargado->id_indicador)
+            ->where('nombre_campo', $old_nombre)
             ->exists();
 
-        if (!$existe) {
-            return back()->with("error", "No se encontró el campo en Indicadores Llenos");
+        if ($existe) {
+            DB::table('indicadores_llenos')
+                ->where('id_indicador', $precargado->id_indicador)
+                ->where('nombre_campo', $old_nombre)
+                ->update([
+                    'nombre_campo' => $precargado->nombre,
+                    'unidad_medida' => $request->unidad_medida
+            ]);
         }
 
-
-        $updated = DB::table('indicadores_llenos')
-            ->where('nombre_campo', $precargado->nombre)
-            ->update([
-                'unidad_medida' => $request->unidad_medida
-        ]);
+        $cambio_nombre = $precargado->nombre !== $old_nombre
+            ? " - Nombre: '{$old_nombre}' -> '{$precargado->nombre}'"
+            : '';
 
         LogBalanced::create([
             'autor' => $autor_log,
             'accion' => "update",
-            'descripcion' => "Se edito el campo precargado: '{$precargado->nombre}' - Unidad: '{$old_unidad}' -> '{$request->unidad_medida}'",
+            'descripcion' => "Se edito el campo precargado: '{$precargado->nombre}' - Unidad: '{$old_unidad}' -> '{$request->unidad_medida}'{$cambio_nombre}",
             'ip' => request()->ip()
         ]);
 
@@ -453,26 +462,36 @@ public function editar_campo(Request $request, $campo, $tipo_campo){
         $vacio = CampoVacio::findOrFail($campo);
         $old_unidad = $vacio->unidad_medida;
         $old_referencia = $vacio->referencia;
+        $old_nombre = $vacio->nombre;
         $vacio->unidad_medida = $request->unidad_medida;
         $vacio->referencia = $request->referencia === 'on' ? 'on' : null;
+        if ($request->filled('nombre_campo') && $request->nombre_campo !== $old_nombre) {
+            $vacio->nombre = $request->nombre_campo;
+        }
         $vacio->update();
 
         $new_referencia = $vacio->referencia;
         
         $existe = DB::table('indicadores_llenos')
-            ->where('nombre_campo', $vacio->nombre)
+            ->where('id_indicador', $vacio->id_indicador)
+            ->where('nombre_campo', $old_nombre)
             ->exists();
 
         if ($existe) {
             DB::table('indicadores_llenos')
-                ->where('nombre_campo', $vacio->nombre)
+                ->where('id_indicador', $vacio->id_indicador)
+                ->where('nombre_campo', $old_nombre)
                 ->update([
+                    'nombre_campo' => $vacio->nombre,
                     'unidad_medida' => $request->unidad_medida,
                     'referencia' => $new_referencia
             ]);
         }
 
         $cambio_unidad = " - Unidad: '{$old_unidad}' -> '{$request->unidad_medida}'";
+        $cambio_nombre = $vacio->nombre !== $old_nombre
+            ? " - Nombre: '{$old_nombre}' -> '{$vacio->nombre}'"
+            : '';
         $ref_vieja = $old_referencia ?? 'NULL';
         $ref_nueva = $new_referencia ?? 'NULL';
         $cambio_referencia = (string) $ref_vieja !== (string) $ref_nueva
@@ -482,7 +501,7 @@ public function editar_campo(Request $request, $campo, $tipo_campo){
         LogBalanced::create([
             'autor' => $autor_log,
             'accion' => "update",
-            'descripcion' => "Se edito el campo vacio: '{$vacio->nombre}'{$cambio_unidad}{$cambio_referencia}",
+            'descripcion' => "Se edito el campo vacio: '{$vacio->nombre}'{$cambio_unidad}{$cambio_referencia}{$cambio_nombre}",
             'ip' => request()->ip()
         ]);
 
@@ -500,26 +519,36 @@ public function editar_campo(Request $request, $campo, $tipo_campo){
         $calculado = CampoCalculado::findOrFail($campo);
         $old_unidad = $calculado->unidad_medida;
         $old_referencia = $calculado->referencia;
+        $old_nombre = $calculado->nombre;
         $calculado->unidad_medida = $request->unidad_medida;
         $calculado->referencia = $request->referencia === 'on' ? 'on' : null;
+        if ($request->filled('nombre_campo') && $request->nombre_campo !== $old_nombre) {
+            $calculado->nombre = $request->nombre_campo;
+        }
         $calculado->update();
 
         $new_referencia = $calculado->referencia;
 
         $existe = DB::table('indicadores_llenos')
-            ->where('nombre_campo', $calculado->nombre)
+            ->where('id_indicador', $calculado->id_indicador)
+            ->where('nombre_campo', $old_nombre)
             ->exists();
 
         if ($existe) {
             DB::table('indicadores_llenos')
-                ->where('nombre_campo', $calculado->nombre)
+                ->where('id_indicador', $calculado->id_indicador)
+                ->where('nombre_campo', $old_nombre)
                 ->update([
+                    'nombre_campo' => $calculado->nombre,
                     'unidad_medida' => $request->unidad_medida,
                     'referencia' => $new_referencia
             ]);
         }
 
         $cambio_unidad = " - Unidad: '{$old_unidad}' -> '{$request->unidad_medida}'";
+        $cambio_nombre = $calculado->nombre !== $old_nombre
+            ? " - Nombre: '{$old_nombre}' -> '{$calculado->nombre}'"
+            : '';
         $ref_vieja = $old_referencia ?? 'NULL';
         $ref_nueva = $new_referencia ?? 'NULL';
         $cambio_referencia = (string) $ref_vieja !== (string) $ref_nueva
@@ -529,7 +558,7 @@ public function editar_campo(Request $request, $campo, $tipo_campo){
         LogBalanced::create([
             'autor' => $autor_log,
             'accion' => "update",
-            'descripcion' => "Se edito el campo calculado: '{$calculado->nombre}'{$cambio_unidad}{$cambio_referencia}",
+            'descripcion' => "Se edito el campo calculado: '{$calculado->nombre}'{$cambio_unidad}{$cambio_referencia}{$cambio_nombre}",
             'ip' => request()->ip()
         ]);
 
@@ -557,6 +586,8 @@ public function editar_campo(Request $request, $campo, $tipo_campo){
 
 
 public function show_indicador_robusto_user(Request $request, Indicador $indicador){
+
+    abort_unless($this->puedeVerIndicadorUsuario($indicador->id), 403);
 
     //este es para mostrar los datos en el select
    $campos_graficar = IndicadorLleno::where('id_indicador', $indicador->id)->distinct()->pluck('nombre_campo');
@@ -872,7 +903,11 @@ else{
 
 
 //Aqui va a ir el codigo que me permite consultar los datos del ultimo mes
- $fechas_seleccionar = IndicadorLleno::where('id_indicador', $indicador->id)->where('final', 'on')->pluck('fecha_periodo');
+ $fechas_seleccionar = IndicadorLleno::where('id_indicador', $indicador->id)
+    ->where('final', 'on')
+    ->distinct()
+    ->orderBy('fecha_periodo', 'asc')
+    ->pluck('fecha_periodo');
  
 
  if($request->mostrar_mes){
@@ -891,9 +926,11 @@ else{
 
 if(!empty($ultimo_mes)){
     $campos_llenos = IndicadorLleno::where('id_movimiento', $ultimo_mes->id_movimiento)->get();
+    $adjunto = AdjuntoIndicador::where('id_movimiento', $ultimo_mes->id_movimiento)->first();
 }
 else{
     $campos_llenos = [];
+    $adjunto = null;
 }
 
 
@@ -920,6 +957,8 @@ else{
 
     $campos_vacios = CampoVacio::where('id_indicador', $indicador->id)->get();
 
+    $campos_precargados = CampoPrecargado::where('id_indicador', $indicador->id)->get();
+
     //obtenemos la ultima fecha en la que se cargo el excel
     $ultima_carga_excel = CampoForaneoInformacion::latest()->first();
     $ultima_carga_indicador = IndicadorLleno::where('id_indicador', $indicador->id)->latest()->first();
@@ -928,10 +967,18 @@ else{
 //variuables para el llenado y borrado de los indicadores
 $bloqueo_llenado = Configuracion::valor('bloqueo_llenado_indicadores', '0');
 
+$activo_fecha_periodo = Configuracion::valor('fecha_periodo_manual', '0');
+
+    $periodo_llenado = Carbon::now(config('app.timezone'))->subMonth()->format('Y-m');
+    $ya_llenado_periodo = IndicadorLleno::where('id_indicador', $indicador->id)
+        ->where('final', 'on')
+        ->whereRaw("DATE_FORMAT(fecha_periodo, '%Y-%m') = ?", [$periodo_llenado])
+        ->exists();
 
 
 
-    return view('user.indicador_robusto', compact('indicador', 'info_meses', 'promedios', 'graficar', 'historico', 'resultado', 'mejor_mes', 'peor_mes', 'campos_graficar', 'campo_graficar','datos_campo_graficar', 'ultimo_mes', 'fechas_seleccionar', 'campos_llenos','campos_vacios', 'ultima_carga_excel', 'ultima_carga_indicador', 'bloqueo_llenado' ));
+
+    return view('user.indicador_robusto', compact('indicador', 'info_meses', 'promedios', 'graficar', 'historico', 'resultado', 'mejor_mes', 'peor_mes', 'campos_graficar', 'campo_graficar','datos_campo_graficar', 'ultimo_mes', 'fechas_seleccionar', 'campos_llenos','campos_vacios', 'campos_precargados', 'ultima_carga_excel', 'ultima_carga_indicador', 'bloqueo_llenado', 'activo_fecha_periodo', 'ya_llenado_periodo', 'adjunto' ));
 
 }
 
@@ -955,6 +1002,7 @@ $bloqueo_llenado = Configuracion::valor('bloqueo_llenado_indicadores', '0');
     
 public function show_indicador_user(Request $request,  Indicador $indicador){
 
+    abort_unless($this->puedeVerIndicadorUsuario($indicador->id), 403);
 
     $inicio = request()->filled('fecha_inicio')
         ? Carbon::parse(request('fecha_inicio'), config('app.timezone'))
@@ -1064,7 +1112,13 @@ public function show_indicador_user(Request $request,  Indicador $indicador){
 
     $bloqueo_llenado = Configuracion::valor('bloqueo_llenado_indicadores', '0');
 
-    return view('user.indicador', compact('indicador', 'campos_calculados', 'campos_llenos', 'campos_unidos', 'campo_resultado_final', 'campos_vacios', 'grupos', 'graficar', 'meta_minima_general', 'meta_maxima_general', 'tipo_indicador', 'ultima_carga_excel', 'ultima_carga_indicador', 'promedios', 'info_meses', 'bloqueo_llenado'));
+    $periodo_llenado = Carbon::now(config('app.timezone'))->subMonth()->format('Y-m');
+    $ya_llenado_periodo = IndicadorLleno::where('id_indicador', $indicador->id)
+        ->where('final', 'on')
+        ->whereRaw("DATE_FORMAT(fecha_periodo, '%Y-%m') = ?", [$periodo_llenado])
+        ->exists();
+
+    return view('user.indicador', compact('indicador', 'campos_calculados', 'campos_llenos', 'campos_unidos', 'campo_resultado_final', 'campos_vacios', 'grupos', 'graficar', 'meta_minima_general', 'meta_maxima_general', 'tipo_indicador', 'ultima_carga_excel', 'ultima_carga_indicador', 'promedios', 'info_meses', 'bloqueo_llenado', 'ya_llenado_periodo'));
 
     
 }//cierra el metodo de show_indicador_user
@@ -1744,7 +1798,9 @@ public function indicador_lleno_show_admin(Indicador $indicador){
     ->orderBy('anio')
     ->get();
     
-    $grupos = $datos->groupBy('id_movimiento')->sortKeysDesc();
+    $grupos = $datos->groupBy('id_movimiento')->sortByDesc(function ($items) {
+        return $items->first()->fecha_periodo;
+    });
 
  
     //Se consulta el campo de resultado final.
@@ -1763,11 +1819,18 @@ public function indicador_lleno_show_admin(Indicador $indicador){
 
 //aui empieza el codigo para el llenado de indicadores
 public function llenado_informacion_indicadores(Indicador $indicador, Request $request){
-
-
     
+    abort_unless($this->puedeVerIndicadorUsuario($indicador->id), 403);
+
     //fechas usadas para el llenado de indicadores del año ´pasado:
-    $fecha_periodo =  Carbon::now()->subMonth();
+    $fecha_periodo_manual = Configuracion::valor('fecha_periodo_manual', '0');
+
+    if ($fecha_periodo_manual === '1' && $request->filled('fecha_periodo')) {
+        $fecha_periodo = Carbon::parse($request->fecha_periodo);
+    } else {
+        $fecha_periodo = Carbon::now()->subMonth();
+    }
+
     $created_at = $fecha_periodo;
 
 
@@ -1775,6 +1838,15 @@ public function llenado_informacion_indicadores(Indicador $indicador, Request $r
 
     if ($bloqueo_llenado === '1') {
         return back()->withErrors(['bloqueo_llenado' => 'El llenado de indicadores está bloqueado por el admin.']);
+    }
+
+
+    $mes_capturado = IndicadorLleno::where('id_indicador', $indicador->id)
+        ->whereRaw("DATE_FORMAT(fecha_periodo, '%Y-%m') = ?", [$fecha_periodo->format('Y-m')])
+        ->exists();
+
+    if ($mes_capturado) {
+        return back()->withErrors(['mes_capturado' => 'El periodo ' . $fecha_periodo->translatedFormat('F Y') . ' ya fue capturado para este indicador.']);
     }
 
 
@@ -1794,12 +1866,13 @@ public function llenado_informacion_indicadores(Indicador $indicador, Request $r
 
         $request->validate([
 
-"informacion_indicador" => "required",
+            "informacion_indicador" => "required",
             "id_input" => "required",
             "id_input_vacio" => "required",
             "tipo_input" => "required",
+            "fecha_periodo" => "nullable|date",
+            "archivo_adjunto" => "nullable|file|mimes:pdf,jpg,bmp,webp,docx,pptx,xlsx|max:25600",
 
-        
         ]);
 
 
@@ -1850,11 +1923,7 @@ $inputs_precargados = CampoPrecargado::where('id_indicador', $indicador->id)->ge
 
 foreach($inputs_precargados as $index_precargados => $precargado){
 
-
-       
-
      $informacion = InformacionInputPrecargado::where('id_input_precargado', $precargado->id)->latest()->first();
-
 
      
         IndicadorLleno::create([
@@ -1883,8 +1952,6 @@ foreach($inputs_precargados as $index_precargados => $precargado){
                                                            }])
                                                              ->where('id_indicador', $indicador->id)
                                                             ->get();
-
-
 
         //Aqui es donde se desarrollara la logica, vamos a ver como.
         //se recorren los campos_calculados encontrados en el indicador
@@ -1935,16 +2002,11 @@ foreach($inputs_precargados as $index_precargados => $precargado){
                     }
                 }
 
-
-               
-
                 // if($index_calculado===0){
                 //     return $datos;
                 // }
                 
-                
-                  
-
+            
                     //aqui va la insercion de la info en el campo calculado
                     if($campo_calculado->operacion === "suma"){
                         
@@ -2206,6 +2268,25 @@ foreach($inputs_precargados as $index_precargados => $precargado){
         //Desde aqui se guarda el campo del comentario
 
 
+        //Aqui se guarda el archivo adjunto del llenado
+        $nombre_adjunto = null;
+
+        if($request->hasFile('archivo_adjunto')){
+
+            $archivo = $request->file('archivo_adjunto');
+            $nombre_adjunto = $archivo->getClientOriginalName();
+            $ruta = $archivo->store('adjuntos_indicadores', 'public');
+
+            AdjuntoIndicador::create([
+                'nombre_archivo' => $nombre_adjunto,
+                'evidencia' => $ruta,
+                'id_movimiento' => $id_movimiento,
+                'id_indicador' => $indicador->id
+            ]);
+        }
+        //Aqui se guarda el archivo adjunto del llenado
+
+
         //Se agregan las metas del indicador que se tienen al momento de rellenar este mismo
 
 
@@ -2222,7 +2303,7 @@ foreach($inputs_precargados as $index_precargados => $precargado){
         LogBalanced::create([
             'autor' => $autor,
             'accion' => "add",
-            'descripcion' => "Se lleno la informacion del indicador: '{$indicador->nombre}' (ID: {$indicador->id}, Movimiento: {$id_movimiento}) por el usuario: {$nombre_usuario}",
+            'descripcion' => "Se lleno la informacion del indicador: '{$indicador->nombre}' (ID: {$indicador->id}, Movimiento: {$id_movimiento}) por el usuario: {$nombre_usuario}" . ($nombre_adjunto ? " - Archivo adjunto: '{$nombre_adjunto}'" : ""),
             'ip' => request()->ip()
         ]);
 
@@ -2579,6 +2660,8 @@ foreach($inputs_precargados as $index_precargados => $precargado){
 
     public function analizar_cruzados_vista_usuario(Indicador $indicador)
     {
+        abort_unless($this->puedeVerIndicadorUsuario($indicador->id), 403);
+
         $userDepto = Auth::user()->id_departamento;
 
         $asociados = Indicador::with('departamento')
@@ -2597,6 +2680,8 @@ foreach($inputs_precargados as $index_precargados => $precargado){
 
     public function analizar_cruzados_ia_usuario(Request $request, Indicador $indicador)
     {
+        abort_unless($this->puedeVerIndicadorUsuario($indicador->id), 403);
+
         $question = $request->input('question');
         $fechaInicio = $request->input('fecha_inicio');
         $fechaFin = $request->input('fecha_fin');
@@ -2835,6 +2920,8 @@ foreach($inputs_precargados as $index_precargados => $precargado){
 
     public function chats_ia_lista_usuario(Indicador $indicador)
     {
+        abort_unless($this->puedeVerIndicadorUsuario($indicador->id), 403);
+
         $mensajes = ChatIaMensaje::where('id_indicador', $indicador->id)
             ->where('id_user', Auth::id())
             ->orderBy('id', 'asc')
@@ -2868,6 +2955,8 @@ foreach($inputs_precargados as $index_precargados => $precargado){
 
     public function chat_ia_mensajes_usuario(Indicador $indicador, $chatId)
     {
+        abort_unless($this->puedeVerIndicadorUsuario($indicador->id), 403);
+
         $mensajes = ChatIaMensaje::where('id_indicador', $indicador->id)
             ->where('id_user', Auth::id())
             ->where('chat_id', $chatId)
@@ -2879,6 +2968,8 @@ foreach($inputs_precargados as $index_precargados => $precargado){
 
     public function eliminar_chat_ia_usuario(Indicador $indicador, $chatId)
     {
+        abort_unless($this->puedeVerIndicadorUsuario($indicador->id), 403);
+
         ChatIaMensaje::where('id_indicador', $indicador->id)
             ->where('id_user', Auth::id())
             ->where('chat_id', $chatId)
@@ -2929,6 +3020,7 @@ public function borrar_info_indicador($id){
     $autor = 'Id: '.auth()->user()->id.' - '.auth()->user()->name.' - '.auth()->user()->puesto;
 
     $indicador_lleno = IndicadorLleno::where('id_movimiento', $id)->first();
+    abort_unless($indicador_lleno && $this->puedeVerIndicadorUsuario($indicador_lleno->id_indicador), 403);
     $nombre_indicador = $indicador_lleno ? $indicador_lleno->nombre_campo : 'N/A';
 
     IndicadorLleno::where('id_movimiento', $id)->delete();
@@ -2951,6 +3043,7 @@ public function borrar_info_indicador($id){
 public function borrar_info_indicador_admin(Request $request, $id){
 
     $indicador_lleno = IndicadorLleno::where('id_movimiento', $id)->first();
+    abort_unless($indicador_lleno && $this->puedeVerIndicadorUsuario($indicador_lleno->id_indicador), 403);
     $esMesVigente = $indicador_lleno && Carbon::parse($indicador_lleno->fecha_periodo)->isSameMonth(Carbon::now()->subMonth());
 
     if($esMesVigente){
@@ -3073,6 +3166,8 @@ public function indicadores_foraneos_user(){
 
 public function indicador_lleno_show_user_foraneo(Indicador $indicador){
 
+    abort_unless($this->puedeVerIndicadorUsuario($indicador->id), 403);
+
     $tipo_indicador = $indicador->tipo_indicador;
 
     //fehcas de filtrado, si request->fecha_inicio trae algo lo pone en la variable inicio si no deja aa inicio como el inicio del año.
@@ -3162,7 +3257,7 @@ public function indicador_lleno_show_user_foraneo(Indicador $indicador){
 
 public function analizar_indicador_usuario(Request $request, Indicador $indicador){
 
-
+    abort_unless($this->puedeVerIndicadorUsuario($indicador->id), 403);
 
     //este es para mostrar los datos en el select
    $campos_graficar = IndicadorLleno::where('id_indicador', $indicador->id)->distinct()->pluck('nombre_campo');
@@ -3476,7 +3571,11 @@ else{
 
 
 //Aqui va a ir el codigo que me permite consultar los datos del ultimo mes
- $fechas_seleccionar = IndicadorLleno::where('id_indicador', $indicador->id)->where('final', 'on')->pluck('fecha_periodo');
+ $fechas_seleccionar = IndicadorLleno::where('id_indicador', $indicador->id)
+    ->where('final', 'on')
+    ->distinct()
+    ->orderBy('fecha_periodo', 'asc')
+    ->pluck('fecha_periodo');
  
 
  if($request->mostrar_mes){
@@ -3494,6 +3593,8 @@ else{
 
  $campos_llenos = IndicadorLleno::where('id_movimiento', $ultimo_mes->id_movimiento)->get();
 
+ $adjunto = AdjuntoIndicador::where('id_movimiento', $ultimo_mes->id_movimiento)->first();
+
 //Aqui va a ir el codigo que me permite consultar los datos del ultimo mes
 
 
@@ -3503,7 +3604,7 @@ else{
 
 
 
-    return view('user.analizando_indicador_user', compact('indicador', 'info_meses', 'promedios', 'graficar', 'historico', 'resultado', 'mejor_mes', 'peor_mes', 'campos_graficar', 'campo_graficar','datos_campo_graficar', 'ultimo_mes', 'fechas_seleccionar', 'campos_llenos')); 
+    return view('user.analizando_indicador_user', compact('indicador', 'info_meses', 'promedios', 'graficar', 'historico', 'resultado', 'mejor_mes', 'peor_mes', 'campos_graficar', 'campo_graficar','datos_campo_graficar', 'ultimo_mes', 'fechas_seleccionar', 'campos_llenos', 'adjunto')); 
 
 }
 
@@ -3863,7 +3964,11 @@ else{
 
 
     //Aqui va a ir el codigo que me permite consultar los datos del ultimo mes
-    $fechas_seleccionar = IndicadorLleno::where('id_indicador', $indicador->id)->where('final', 'on')->pluck('fecha_periodo');
+    $fechas_seleccionar = IndicadorLleno::where('id_indicador', $indicador->id)
+    ->where('final', 'on')
+    ->distinct()
+    ->orderBy('fecha_periodo', 'asc')
+    ->pluck('fecha_periodo');
 
 
 
@@ -4253,7 +4358,11 @@ else{
 
 
     //Aqui va a ir el codigo que me permite consultar los datos del ultimo mes
-    $fechas_seleccionar = IndicadorLleno::where('id_indicador', $indicador->id)->where('final', 'on')->pluck('fecha_periodo');
+    $fechas_seleccionar = IndicadorLleno::where('id_indicador', $indicador->id)
+    ->where('final', 'on')
+    ->distinct()
+    ->orderBy('fecha_periodo', 'asc')
+    ->pluck('fecha_periodo');
 
 
 
@@ -4387,6 +4496,8 @@ private function datosComparacion(Indicador $indicador, $inicio, $fin)
 
 public function comparar_indicador_usuario(Request $request, Indicador $indicador)
 {
+    abort_unless($this->puedeVerIndicadorUsuario($indicador->id), 403);
+
     $userDepto = Auth::user()->id_departamento;
 
     $indicadores = Indicador::with('departamento')
@@ -4733,6 +4844,21 @@ public function indicadores_revision(){
 
     return view('admin.revision_mes_indicadores', compact('indicadores'));
 
+}
+
+
+private function puedeVerIndicadorUsuario(int $id_indicador): bool
+{
+    $userDepto = (int) Auth::user()->id_departamento;
+
+    return Indicador::where('id', $id_indicador)
+        ->where(function ($q) use ($userDepto) {
+            $q->where('id_departamento', $userDepto)
+              ->orWhereHas('departamentosForaneos', function ($q2) use ($userDepto) {
+                  $q2->where('departamentos.id', $userDepto);
+              });
+        })
+        ->exists();
 }
 
 

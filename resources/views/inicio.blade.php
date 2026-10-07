@@ -7,7 +7,9 @@
 <div class="container-fluid bg-primary py-3 px-4 text-white">
     <div class="row d-flex align-items-center">
         <div class="col-6 text-start ">
-            <h3>Inicio de sesión usuarios</h3>
+            
+                <h3>Inicio de sesión usuarios</h3>
+            
         </div>
         <div class="col-6 text-end">
             <a href="{{route('admin.login.index')}}" class="btn btn-primary btn-lg">

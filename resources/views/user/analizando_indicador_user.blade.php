@@ -193,104 +193,142 @@
 
 <!-- Modal -->
 <div class="modal fade" id="modal_info_extra" tabindex="-1" aria-labelledby="modalInfoExtraLabel" aria-hidden="true">
-  <div class="modal-dialog modal-xl modal-centered">
+  <div class="modal-dialog modal-fullscreen modal-dialog-centered">
     <div class="modal-content">
-      <div class="modal-header bg-primary text-white">
-        <h5 class="modal-title" id="exampleModalLabel">Datos del mes de 
-            {{ request('mostrar_mes') ? Carbon::parse(request('mostrar_mes'))->translatedFormat('F Y')  : Carbon::parse($ultimo_mes->fecha_periodo)->translatedFormat('F Y')   }}</h5>
+      <div class="modal-header bg-primary text-white py-3">
+        <h5 class="modal-title" id="modalInfoExtraLabel">
+            <i class="fa-solid fa-circle-info me-2"></i> Información Extra
+            <small class="d-block fw-light text-white-50">
+                {{ request('mostrar_mes') ? Carbon::parse(request('mostrar_mes'))->translatedFormat('F Y') : Carbon::parse($ultimo_mes->fecha_periodo)->translatedFormat('F Y') }}
+            </small>
+        </h5>
         <button type="button" class="btn-close" data-mdb-ripple-init data-mdb-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
-        @php
-            $registro = "";
-            $nombre_registro = "";
-        @endphp
-        @forelse ($campos_llenos as $campo_lleno)
-        <div class="row p-2 justify-content-center">
-            @if ($campo_lleno->nombre_campo == 'comentario')
-            <div class="col-12 bg-light table-responsive ck-content">
-                <i class="fa-solid fa-circle-info"></i>Información Extra
-                <p>
-                    {!!  $campo_lleno->informacion_campo !!}
-                </p>
-            </div>
 
-            @elseif( $campo_lleno->nombre_campo == "Registro")
+        <div class="row justify-content-center g-3">
+
             @php
-                $nombre_registro = $campo_lleno->nombre_campo;
-                $registro = $campo_lleno->informacion_campo;
+                $registro = "";
+                $nombre_registro = "";
+                $campo_comentario = $campos_llenos->firstWhere('nombre_campo', 'comentario');
+                $prev_tipo = null;
+                $etiquetas = [
+                    'resultado'  => 'Resultado',
+                    'referencia' => 'Referencias',
+                    'datos'      => 'Datos',
+                ];
+                $campos_llenos = $campos_llenos->sortBy(function ($campo) {
+                    if ($campo->final == 'on')        return 0;
+                    if ($campo->referencia == 'on')   return 1;
+                    return 2;
+                });
             @endphp
-            @else
-                @if ($campo_lleno->final == "on")
-                    
+
+            @forelse ($campos_llenos as $campo_lleno)
+                @if ($campo_lleno->nombre_campo == "Registro")
+                    @php
+                        $nombre_registro = $campo_lleno->nombre_campo;
+                        $registro = $campo_lleno->informacion_campo;
+                    @endphp
+                @elseif ($campo_lleno->nombre_campo == 'comentario')
                 @else
-                    
-               
-                <div class="col-10 border boder-3 p-2 ">
-                    <h5>
-                        {{ $campo_lleno->nombre_campo }}
-                    </h5>
-                    <h6>
-
-                        @if($campo_lleno->unidad_medida === 'pesos')
-                            <div class="format-number">
-                                $ {{ number_format($campo_lleno->informacion_campo, 2) }}
+                    @php
+                        $es_final = $campo_lleno->final == 'on';
+                        $es_referencia = $campo_lleno->referencia == 'on';
+                        $tipo = $es_final ? 'resultado' : ($es_referencia ? 'referencia' : 'datos');
+                    @endphp
+                    @if ($tipo !== $prev_tipo)
+                        @if ($prev_tipo !== null)
+                            <div class="w-100"></div>
+                        @endif
+                        <div class="col-12 fw-bolder text-uppercase small text-muted mt-2">
+                            {{ $etiquetas[$tipo] }}
+                        </div>
+                        @php $prev_tipo = $tipo; @endphp
+                    @endif
+                    <div class="{{ $es_final ? 'col-12' : ($es_referencia ? 'col-6 col-md-4 col-xxl-3' : 'col-6 col-md-3 col-xxl-2') }}">
+                        <div class="card h-100 {{ $es_final ? $semaforo : ($es_referencia ? 'bg-primary text-white border-0 shadow-sm' : 'bg-light border-0 shadow-sm') }}">
+                            <div class="card-body py-2 text-center">
+                                @if ($es_referencia)
+                                    <div class="text-uppercase small fw-bold mb-1" style="opacity:.85">
+                                        <i class="fa-solid fa-eye"></i> Referencia
+                                    </div>
+                                @endif
+                                <div class="fw-bold {{ $es_final ? 'h4' : ($es_referencia ? 'h5' : '') }} {{ ($es_final || $es_referencia) ? 'text-white' : 'text-dark' }}">
+                                    {{ $campo_lleno->nombre_campo }}
+                                </div>
+                                <div class="fw-bold {{ $es_final ? 'fs-1' : ($es_referencia ? 'fs-3' : 'fs-4') }} {{ ($es_final || $es_referencia) ? 'text-white' : 'text-primary' }}">
+                                    @if($campo_lleno->unidad_medida === 'pesos')
+                                        $ {{ number_format($campo_lleno->informacion_campo, 2) }}
+                                    @elseif($campo_lleno->unidad_medida === 'porcentaje')
+                                        {{ number_format($campo_lleno->informacion_campo, 2) }} %
+                                    @elseif($campo_lleno->unidad_medida === 'dias')
+                                        {{ number_format($campo_lleno->informacion_campo, 2) }} Días
+                                    @elseif($campo_lleno->unidad_medida === 'toneladas')
+                                        {{ number_format($campo_lleno->informacion_campo, 2) }} Ton.
+                                    @else
+                                        {{ round($campo_lleno->informacion_campo, 2) }}
+                                    @endif
+                                </div>
                             </div>
+                        </div>
+                    </div>
+                @endif
+            @empty
+            @endforelse
 
-                        @elseif($campo_lleno->unidad_medida === 'porcentaje')
-                            <div class="format-number">
-                                {{ number_format($campo_lleno->informacion_campo, 2) }} %
-                            </div>
-
-                        @elseif($campo_lleno->unidad_medida === 'dias')
-                            <div class="format-number">
-                                {{ number_format($campo_lleno->informacion_campo, 2) }} Días
-                            </div>
-
-                        @elseif($campo_lleno->unidad_medida === 'toneladas')
-                            <div class="format-number">
-                                {{ number_format($campo_lleno->informacion_campo, 2) }} Ton.
-                            </div>
-
-                        @else
-                            <div class="format-number">
-                                {{ round($campo_lleno->informacion_campo, 2) }}
-                            </div>
-                        @endif 
-
-                    </h6>
+            @if ($nombre_registro)
+                <div class="col-12 d-flex align-items-center justify-content-between small fw-bold text-muted py-2">
+                    <span class="text-start">
+                        <i class="fa fa-edit"></i>
+                        {{ $nombre_registro }}: {{ $registro }}
+                    </span>
                 </div>
-             @endif
             @endif
 
         </div>
 
-        @empty
-            
-        @endforelse
+        @if ($campo_comentario)
+            <div class="ck-content mt-4">
+                {!! $campo_comentario->informacion_campo !!}
+            </div>
+        @endif
+
+        @if (!empty($adjunto))
+            <div class="mt-4 p-3 border rounded bg-light">
+                <div class="fw-bold text-dark mb-2">
+                    <i class="fa-solid fa-paperclip"></i> Archivo adjunto
+                </div>
+                @php
+                    $adjunto_url = Storage::url($adjunto->evidencia);
+                    $adjunto_nombre = $adjunto->nombre_archivo;
+                @endphp
+                @if (substr($adjunto->evidencia, -4) === ".pdf")
+                    <a href="{{ $adjunto_url }}" target="_blank" data-mdb-tooltip-init title="{{ $adjunto_nombre }}">
+                        <i class="fa-regular fa-file-pdf text-danger me-2"></i>
+                        <span class="text-truncate">{{ $adjunto_nombre }}</span>
+                    </a>
+                @elseif (substr($adjunto->evidencia, -4) === ".jpg" || substr($adjunto->evidencia, -4) === ".bmp" || substr($adjunto->evidencia, -5) === ".webp")
+                    <a href="{{ $adjunto_url }}" target="_blank" data-mdb-tooltip-init title="{{ $adjunto_nombre }}">
+                        <i class="fa-regular fa-file-image text-primary me-2"></i>
+                        <span class="text-truncate">{{ $adjunto_nombre }}</span>
+                    </a>
+                @else
+                    <a href="{{ $adjunto_url }}" download="{{ $adjunto_nombre }}" data-mdb-tooltip-init title="{{ $adjunto_nombre }}">
+                        <i class="fa-regular fa-file text-secondary me-2"></i>
+                        <span class="text-truncate">{{ $adjunto_nombre }}</span>
+                    </a>
+                @endif
+            </div>
+        @endif
       </div>
-      <div class="modal-footer bg-primary text-white">
-        <div class="row  w-100 d-flex align-items-center">
-            <div class="col-6 text-left ">
-                <small class="fw-bold">
-                    <i class="fa fa-edit"></i>
-                    {{ $nombre_registro }}
-                </small>
-                <span>
-                    {{ $registro }}
-                </span>
-            </div>
-            <div class="col-6 text-end ">
-                <button type="button" class="btn btn-secondary" data-mdb-ripple-init data-mdb-dismiss="modal">Cerrar</button>
-            </div>
-        </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-mdb-ripple-init data-mdb-dismiss="modal">Cerrar</button>
       </div>
     </div>
   </div>
 </div>
-
-
-
 <div class="container-fluid mt-3">
     <div class="row justify-content-center mt-3">
         <div class="col-12">

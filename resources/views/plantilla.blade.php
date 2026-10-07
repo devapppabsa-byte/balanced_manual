@@ -23,6 +23,22 @@
             cursor: 
         }
 
+        #editor_info_extra.ck-editor__editable_inline {
+            min-height: 320px;
+        }
+
+        /* ck-content informacion extra: alto ~500px con scroll */
+        .modal-body .ck-content.mt-4 {
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        /* Maxima altura con scroll para el ck-content de información extra en los modales */
+        .modal-body .ck-content.mt-4 {
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
         .input.activo {
             border: 2px solid blue;
             background-color: #e0f0ff;
@@ -242,9 +258,21 @@ document.addEventListener("DOMContentLoaded", function () {
 ClassicEditor
   .create(document.querySelector("#editor_info_extra"), {
     toolbar: [
+      "heading",
+      "|",
       "bold",
       "italic",
+      "underline",
+      "|",
+      "bulletedList",
+      "numberedList",
+      "|",
+      "outdent",
+      "indent",
+      "|",
+      "blockQuote",
       "insertTable",
+      "|",
       "undo",
       "redo"
     ],

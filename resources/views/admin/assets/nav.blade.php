@@ -1,4 +1,9 @@
 
+@php
+    use App\Models\Recordatorio;
+    $recordatorios_pendientes = Recordatorio::whereDate('fecha', '<=', now()->toDateString())->exists();
+@endphp
+
 <style>
 .admin-nav {
     background-color: #5476ac;
@@ -30,6 +35,15 @@
 /* Activo */
 .admin-link.active {
     background-color: rgba(255, 255, 255, 0.25);
+    box-shadow: inset 0 -2px 0 #fff;
+}
+
+/* Recordatorio pendiente (hoy o vencido) */
+.admin-link.recordatorio-pendiente,
+.admin-link.recordatorio-pendiente:hover,
+.admin-link.recordatorio-pendiente.active {
+    background-color: #dc3545;
+    color: #fff;
     box-shadow: inset 0 -2px 0 #fff;
 }
 
@@ -125,6 +139,15 @@
            class="admin-link {{ request()->routeIs('informacion.foranea.show.admin') ? 'active' : '' }}">
             <i class="fa-solid fa-exclamation-circle"></i>
             <span>Información</span>
+        </a>
+    </div>
+
+
+    <div class="col-auto">
+        <a href="{{ route('recordatorios.show.admin') }}"
+           class="admin-link {{ request()->routeIs('recordatorios.show.admin') ? 'active' : '' }} {{ $recordatorios_pendientes ? 'recordatorio-pendiente' : '' }}">
+            <i class="fa-solid fa-bell"></i>
+            <span>Recordatorios</span>
         </a>
     </div>
 

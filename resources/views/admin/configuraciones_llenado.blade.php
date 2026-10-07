@@ -89,6 +89,43 @@
                 </div>
             </div>
 
+            <div class="card border-0 shadow-sm rounded-4 mt-4">
+                <div class="card-body py-4 px-4">
+
+                    <h4 class="mb-1 fw-bold">
+                        <i class="fa-solid fa-calendar-days text-primary me-2"></i>
+                        Periodo manual de llenado
+                    </h4>
+                    <p class="text-muted mb-4">
+                        Cuando esté activo, el usuario podrá elegir el mes/periodo a registrar al llenar el indicador.
+                    </p>
+
+                    <form action="{{route('configuraciones.llenado.update')}}" method="POST">
+                        @csrf
+
+                        <div class="form-check form-switch form-switch-lg d-flex align-items-center justify-content-between mb-4">
+                            <label class="form-check-label toggle-label" for="fecha_periodo_manual">
+                                <i class="fa-solid fa-pen-to-square me-2 text-muted"></i>
+                                Permitir elegir el periodo (mes) a registrar
+                            </label>
+                            <input class="form-check-input ms-3"
+                                type="checkbox"
+                                role="switch"
+                                id="fecha_periodo_manual"
+                                name="fecha_periodo_manual"
+                                value="1"
+                                {{ ($activo_fecha_periodo === '1') ? 'checked' : '' }}>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary rounded-pill px-4">
+                            <i class="fa-solid fa-floppy-disk me-2"></i>
+                            Guardar
+                        </button>
+                    </form>
+
+                </div>
+            </div>
+
         </div>
     </div>
 

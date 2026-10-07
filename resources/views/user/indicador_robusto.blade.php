@@ -145,6 +145,10 @@
                                 <i class="fa-solid fa-scale-balanced me-1"></i>
                                 Comparar con otro indicador
                             </a>
+                            <button type="button" class="btn btn-outline-primary px-4" data-mdb-ripple-init data-mdb-modal-init data-mdb-target="#modal_campos_precargados">
+                                <i class="fa-solid fa-table me-1"></i>
+                                Campos precargados
+                            </button>
                             <a href="{{ route('analizar.cruzados.vista.usuario', $indicador->id) }}" class="btn btn-dark px-4" style="display: none;">
                                 <i class="fa-solid fa-robot me-1"></i>
                                 Análisis con IA
@@ -193,34 +197,40 @@
 
 
 
-  @if ($carga_excel !== $ahora  || $carga_indicador === $ahora)
+  @if ($bloqueo_llenado === '1')
 
-    @if ($carga_indicador === $ahora)
+        <button class="btn btn-secondary flotante rounded btn-lg p-3" disabled>
+            <i class="fa fa-ban"></i>
+            Llenado bloqueado por el admin
+        </button>
 
-            <button class="btn btn-danger  flotante" onclick="toastr.warning('{{'Ya se registro la información de este mes '}}', 'Aviso!')">
-                <i class="fa fa-plus"></i>
-                Ya se lleno el indicador este mes
-            </button>
+    @elseif ($activo_fecha_periodo === '1')
 
-    @endif
-    @if ($carga_excel !== $ahora)
-
-            <button class="btn btn-primary  flotante" onclick="toastr.error('{{'El indicador aún no se puede llenar. Falta cargar información por parte del admin'}}', 'Error!')">
-                <i class="fa fa-plus"></i>
-                Llenar este Indicador (Aún no se carga el excel)
-            </button>
-
-    @endif
-
+        <button class="btn btn-success flotante rounded btn-lg p-3" data-mdb-ripple-init data-mdb-modal-init data-mdb-target="#llenado_indicadores">
+            <i class="fa fa-edit"></i>
+            Llenar indicador del mes
+        </button>
 
     @else
 
-        @if ($bloqueo_llenado === '1')
+        @if ($carga_excel !== $ahora  || $carga_indicador === $ahora || $ya_llenado_periodo)
 
-            <button class="btn btn-secondary flotante rounded btn-lg p-3" disabled>
-                <i class="fa fa-ban"></i>
-                Llenado bloqueado por el admin
-            </button>
+            @if ($carga_indicador === $ahora || $ya_llenado_periodo)
+
+                    <button class="btn btn-danger  flotante" onclick="toastr.warning('{{'Ya se registro la información de este mes '}}', 'Aviso!')">
+                        <i class="fa fa-plus"></i>
+                        Ya se lleno el indicador este mes
+                    </button>
+
+            @endif
+            @if ($carga_excel !== $ahora)
+
+                    <button class="btn btn-primary  flotante" onclick="toastr.error('{{'El indicador aún no se puede llenar. Falta cargar información por parte del admin'}}', 'Error!')">
+                        <i class="fa fa-plus"></i>
+                        Llenar este Indicador (Aún no se carga el excel)
+                    </button>
+
+            @endif
 
         @else
 
@@ -231,13 +241,7 @@
 
         @endif
 
-    @endif  
-
-{{-- 
-        <button class="btn btn-success flotante rounded btn-lg p-3" data-mdb-ripple-init data-mdb-modal-init data-mdb-target="#llenado_indicadores">
-            <i class="fa fa-edit"></i>
-            Llenar indicador del mes
-        </button> --}}
+    @endif
 
 
 
@@ -252,7 +256,7 @@
             </div>
             <div class="modal-body py-4">
 
-                <form id="formulario_llenado_indicadores" method="POST" action="{{route('llenado.informacion.indicadores', $indicador->id)}}" class="row gap-4 p-2 justify-content-center form-loader">
+                <form id="formulario_llenado_indicadores" method="POST" action="{{route('llenado.informacion.indicadores', $indicador->id)}}" enctype="multipart/form-data" class="row gap-4 p-2 justify-content-center form-loader">
                     @csrf
                     @forelse ($campos_vacios as $campo_vacio)
 
@@ -301,12 +305,16 @@
                     @if (!$campos_vacios->isEmpty() )
                               
                     
-                    {{-- <div class="col-12">
+                    @if ($activo_fecha_periodo === '1')
+
+                    <div class="col-12">
                             <div class="form-group">
                                 <label class="fw-bold">Periodo (mes a registrar)</label>
                                 <input type="date" name="fecha_periodo" class="form-control" value="{{ $fecha_indicador->format('Y-m-d') }}" required>
                             </div>
-                      </div> --}}
+                      </div>
+
+                    @endif
                     
                     <div class="col-12 bg-light p-3 rounded ql-toolbar">
                             <label> <i class="fa fa-table"></i> Información extra para el Indicador: </label>
@@ -316,6 +324,18 @@
                             <input type="hidden" name="info_extra" id="info_extra">
                         </div>
 
+                        </div>
+
+                        <div class="col-12 bg-light p-3 rounded">
+                            <label class="fw-bold"> <i class="fa fa-paperclip"></i> Archivo adjunto: </label>
+
+                            <div class="form-group">
+                                <input type="file" name="archivo_adjunto" class="form-control" accept=".pdf,.jpg,.bmp,.webp,.docx,.pptx,.xlsx">
+                                <small class="text-muted d-block mt-2">
+                                    <i class="fa fa-info-circle"></i> Tamaño máximo: <strong>25 MB</strong>.
+                                    Formatos permitidos: PDF, JPG, BMP, WEBP, DOCX, PPTX, XLSX.
+                                </small>
+                            </div>
                         </div>
                 </form>
 
@@ -378,104 +398,142 @@
 
 <!-- Modal -->
 <div class="modal fade" id="modal_info_extra" tabindex="-1" aria-labelledby="modalInfoExtraLabel" aria-hidden="true">
-  <div class="modal-dialog modal-xl modal-centered">
+  <div class="modal-dialog modal-fullscreen modal-dialog-centered">
     <div class="modal-content">
-      <div class="modal-header bg-primary text-white">
-        <h5 class="modal-title" id="exampleModalLabel">Datos del mes de 
-            {{ request('mostrar_mes') ? Carbon::parse(request('mostrar_mes'))->translatedFormat('F Y')  : Carbon::parse($ultimo_mes->fecha_periodo)->translatedFormat('F Y')   }}</h5>
+      <div class="modal-header bg-primary text-white py-3">
+        <h5 class="modal-title" id="modalInfoExtraLabel">
+            <i class="fa-solid fa-circle-info me-2"></i> Información Extra
+            <small class="d-block fw-light text-white-50">
+                {{ request('mostrar_mes') ? Carbon::parse(request('mostrar_mes'))->translatedFormat('F Y') : Carbon::parse($ultimo_mes->fecha_periodo)->translatedFormat('F Y') }}
+            </small>
+        </h5>
         <button type="button" class="btn-close" data-mdb-ripple-init data-mdb-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
-        @php
-            $registro = "";
-            $nombre_registro = "";
-        @endphp
-        @forelse ($campos_llenos as $campo_lleno)
-        <div class="row p-2 justify-content-center">
-            @if ($campo_lleno->nombre_campo == 'comentario')
-            <div class="col-12 col-sm-12 col-md-6 col-lg-6  bg-light table-responsive ck-content">
-                <i class="fa-solid fa-circle-info"></i>Información Extra
-                <p>
-                    {!!  $campo_lleno->informacion_campo !!}
-                </p>
-            </div>
 
-            @elseif( $campo_lleno->nombre_campo == "Registro")
+        <div class="row justify-content-center g-3">
+
             @php
-                $nombre_registro = $campo_lleno->nombre_campo;
-                $registro = $campo_lleno->informacion_campo;
+                $registro = "";
+                $nombre_registro = "";
+                $campo_comentario = $campos_llenos->firstWhere('nombre_campo', 'comentario');
+                $prev_tipo = null;
+                $etiquetas = [
+                    'resultado'  => 'Resultado',
+                    'referencia' => 'Referencias',
+                    'datos'      => 'Datos',
+                ];
+                $campos_llenos = $campos_llenos->sortBy(function ($campo) {
+                    if ($campo->final == 'on')        return 0;
+                    if ($campo->referencia == 'on')   return 1;
+                    return 2;
+                });
             @endphp
-            @else
-                @if ($campo_lleno->final == "on")
-                    
+
+            @forelse ($campos_llenos as $campo_lleno)
+                @if ($campo_lleno->nombre_campo == "Registro")
+                    @php
+                        $nombre_registro = $campo_lleno->nombre_campo;
+                        $registro = $campo_lleno->informacion_campo;
+                    @endphp
+                @elseif ($campo_lleno->nombre_campo == 'comentario')
                 @else
-                    
-               
-                <div class="col-10 border boder-3 p-2 ">
-                    <h5>
-                        {{ $campo_lleno->nombre_campo }}
-                    </h5>
-                    <h6>
-
-                        @if($campo_lleno->unidad_medida === 'pesos')
-                            <div class="format-number">
-                                $ {{ number_format($campo_lleno->informacion_campo, 2) }}
+                    @php
+                        $es_final = $campo_lleno->final == 'on';
+                        $es_referencia = $campo_lleno->referencia == 'on';
+                        $tipo = $es_final ? 'resultado' : ($es_referencia ? 'referencia' : 'datos');
+                    @endphp
+                    @if ($tipo !== $prev_tipo)
+                        @if ($prev_tipo !== null)
+                            <div class="w-100"></div>
+                        @endif
+                        <div class="col-12 fw-bolder text-uppercase small text-muted mt-2">
+                            {{ $etiquetas[$tipo] }}
+                        </div>
+                        @php $prev_tipo = $tipo; @endphp
+                    @endif
+                    <div class="{{ $es_final ? 'col-12' : ($es_referencia ? 'col-6 col-md-4 col-xxl-3' : 'col-6 col-md-3 col-xxl-2') }}">
+                        <div class="card h-100 {{ $es_final ? $semaforo : ($es_referencia ? 'bg-primary text-white border-0 shadow-sm' : 'bg-light border-0 shadow-sm') }}">
+                            <div class="card-body py-2 text-center">
+                                @if ($es_referencia)
+                                    <div class="text-uppercase small fw-bold mb-1" style="opacity:.85">
+                                        <i class="fa-solid fa-eye"></i> Referencia
+                                    </div>
+                                @endif
+                                <div class="fw-bold {{ $es_final ? 'h4' : ($es_referencia ? 'h5' : '') }} {{ ($es_final || $es_referencia) ? 'text-white' : 'text-dark' }}">
+                                    {{ $campo_lleno->nombre_campo }}
+                                </div>
+                                <div class="fw-bold {{ $es_final ? 'fs-1' : ($es_referencia ? 'fs-3' : 'fs-4') }} {{ ($es_final || $es_referencia) ? 'text-white' : 'text-primary' }}">
+                                    @if($campo_lleno->unidad_medida === 'pesos')
+                                        $ {{ number_format($campo_lleno->informacion_campo, 2) }}
+                                    @elseif($campo_lleno->unidad_medida === 'porcentaje')
+                                        {{ number_format($campo_lleno->informacion_campo, 2) }} %
+                                    @elseif($campo_lleno->unidad_medida === 'dias')
+                                        {{ number_format($campo_lleno->informacion_campo, 2) }} Días
+                                    @elseif($campo_lleno->unidad_medida === 'toneladas')
+                                        {{ number_format($campo_lleno->informacion_campo, 2) }} Ton.
+                                    @else
+                                        {{ round($campo_lleno->informacion_campo, 2) }}
+                                    @endif
+                                </div>
                             </div>
+                        </div>
+                    </div>
+                @endif
+            @empty
+            @endforelse
 
-                        @elseif($campo_lleno->unidad_medida === 'porcentaje')
-                            <div class="format-number">
-                                {{ number_format($campo_lleno->informacion_campo, 2) }} %
-                            </div>
-
-                        @elseif($campo_lleno->unidad_medida === 'dias')
-                            <div class="format-number">
-                                {{ number_format($campo_lleno->informacion_campo, 2) }} Días
-                            </div>
-
-                        @elseif($campo_lleno->unidad_medida === 'toneladas')
-                            <div class="format-number">
-                                {{ number_format($campo_lleno->informacion_campo, 2) }} Ton.
-                            </div>
-
-                        @else
-                            <div class="format-number">
-                                {{ round($campo_lleno->informacion_campo, 2) }}
-                            </div>
-                        @endif 
-
-                    </h6>
+            @if ($nombre_registro)
+                <div class="col-12 d-flex align-items-center justify-content-between small fw-bold text-muted py-2">
+                    <span class="text-start">
+                        <i class="fa fa-edit"></i>
+                        {{ $nombre_registro }}: {{ $registro }}
+                    </span>
                 </div>
-             @endif
             @endif
 
         </div>
 
-        @empty
-            
-        @endforelse
+        @if ($campo_comentario)
+            <div class="ck-content mt-4">
+                {!! $campo_comentario->informacion_campo !!}
+            </div>
+        @endif
+
+        @if (!empty($adjunto))
+            <div class="mt-4 p-3 border rounded bg-light">
+                <div class="fw-bold text-dark mb-2">
+                    <i class="fa-solid fa-paperclip"></i> Archivo adjunto
+                </div>
+                @php
+                    $adjunto_url = Storage::url($adjunto->evidencia);
+                    $adjunto_nombre = $adjunto->nombre_archivo;
+                @endphp
+                @if (substr($adjunto->evidencia, -4) === ".pdf")
+                    <a href="{{ $adjunto_url }}" target="_blank" data-mdb-tooltip-init title="{{ $adjunto_nombre }}">
+                        <i class="fa-regular fa-file-pdf text-danger me-2"></i>
+                        <span class="text-truncate">{{ $adjunto_nombre }}</span>
+                    </a>
+                @elseif (substr($adjunto->evidencia, -4) === ".jpg" || substr($adjunto->evidencia, -4) === ".bmp" || substr($adjunto->evidencia, -5) === ".webp")
+                    <a href="{{ $adjunto_url }}" target="_blank" data-mdb-tooltip-init title="{{ $adjunto_nombre }}">
+                        <i class="fa-regular fa-file-image text-primary me-2"></i>
+                        <span class="text-truncate">{{ $adjunto_nombre }}</span>
+                    </a>
+                @else
+                    <a href="{{ $adjunto_url }}" download="{{ $adjunto_nombre }}" data-mdb-tooltip-init title="{{ $adjunto_nombre }}">
+                        <i class="fa-regular fa-file text-secondary me-2"></i>
+                        <span class="text-truncate">{{ $adjunto_nombre }}</span>
+                    </a>
+                @endif
+            </div>
+        @endif
       </div>
-      <div class="modal-footer bg-primary text-white">
-        <div class="row  w-100 d-flex align-items-center">
-            <div class="col-6 text-left ">
-                <small class="fw-bold">
-                    <i class="fa fa-edit"></i>
-                    {{ $nombre_registro }}
-                </small>
-                <span>
-                    {{ $registro }}
-                </span>
-            </div>
-            <div class="col-6 text-end ">
-                <button type="button" class="btn btn-secondary" data-mdb-ripple-init data-mdb-dismiss="modal">Cerrar</button>
-            </div>
-        </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-mdb-ripple-init data-mdb-dismiss="modal">Cerrar</button>
       </div>
     </div>
   </div>
 </div>
-
-
-
 <div class="container-fluid mt-3">
     <div class="row justify-content-center mt-3">
         <div class="col-12">
@@ -1269,6 +1327,54 @@
 
         @endif
 
+    </div>
+</div>
+
+
+<div class="modal fade" id="modal_campos_precargados" tabindex="-1" aria-labelledby="modalCamposPrecargadosLabel" aria-hidden="true" data-mdb-backdrop="static">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header bg-primary py-4">
+                <h4 class="text-white" id="modalCamposPrecargadosLabel">
+                    <i class="fa-solid fa-table me-2"></i>
+                    Campos precargados de: {{$indicador->nombre}}
+                </h4>
+                <button type="button" class="btn-close" data-mdb-ripple-init data-mdb-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body py-4 bg-light">
+
+                <div class="row gap-4 justify-content-center">
+
+                    @forelse ($campos_precargados as $campo_precargado)
+                        @php
+                            $info_precargada = InformacionInputPrecargado::where('id_input_precargado', $campo_precargado->id)->latest()->first();
+                        @endphp
+
+                        <div class="col-11 col-sm-11 col-md-5 col-lg-3 border border-4 p-4 shadow-sm bg-white rounded-3">
+
+                            <span class="fw-bold">{{$campo_precargado->nombre}}</span>
+
+                            <input type="text" class="form-control mt-2" value="{{ $info_precargada->informacion ?? '' }}" disabled>
+
+                            <small class="text-muted d-block mt-2">{{$campo_precargado->descripcion}}</small>
+
+                        </div>
+                    @empty
+                        <div class="col-11 border border-4 p-5 text-center bg-white rounded-3">
+                            <h2>
+                                <i class="fa fa-exclamation-circle text-danger"></i>
+                                No se encontraron campos precargados
+                            </h2>
+                        </div>
+                    @endforelse
+
+                </div>
+
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-mdb-ripple-init data-mdb-dismiss="modal">Cerrar</button>
+            </div>
+        </div>
     </div>
 </div>
 

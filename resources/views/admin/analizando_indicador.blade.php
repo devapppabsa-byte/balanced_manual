@@ -301,21 +301,54 @@ else{
 
         <div class="row justify-content-center g-3">
 
+            @php
+                $prev_tipo = null;
+                $etiquetas = [
+                    'resultado'  => 'Resultado',
+                    'referencia' => 'Referencias',
+                    'datos'      => 'Datos',
+                ];
+                $campos_llenos = $campos_llenos->sortBy(function ($campo) {
+                    if ($campo->final == 'on')        return 0;
+                    if ($campo->referencia == 'on')   return 1;
+                    return 2;
+                });
+            @endphp
+
             @forelse ($campos_llenos as $campo_lleno)
                 @if ($campo_lleno->nombre_campo == "Registro")
                     @php
                         $nombre_registro = $campo_lleno->nombre_campo;
                         $registro = $campo_lleno->informacion_campo;
                     @endphp
-                @elseif ($campo_lleno->final == "on" || $campo_lleno->nombre_campo == 'comentario' || empty($campo_lleno->unidad_medida) || $campo_lleno->unidad_medida === 'unidad')
+                @elseif ($campo_lleno->nombre_campo == 'comentario')
                 @else
-                    <div class="col-6 col-md-3 col-xxl-2">
-                        <div class="card h-100 bg-light border-0 shadow-sm">
+                    @php
+                        $es_final = $campo_lleno->final == 'on';
+                        $es_referencia = $campo_lleno->referencia == 'on';
+                        $tipo = $es_final ? 'resultado' : ($es_referencia ? 'referencia' : 'datos');
+                    @endphp
+                    @if ($tipo !== $prev_tipo)
+                        @if ($prev_tipo !== null)
+                            <div class="w-100"></div>
+                        @endif
+                        <div class="col-12 fw-bolder text-uppercase small text-muted mt-2">
+                            {{ $etiquetas[$tipo] }}
+                        </div>
+                        @php $prev_tipo = $tipo; @endphp
+                    @endif
+                    <div class="{{ $es_final ? 'col-12' : ($es_referencia ? 'col-6 col-md-4 col-xxl-3' : 'col-6 col-md-3 col-xxl-2') }}">
+                        <div class="card h-100 {{ $es_final ? $semaforo : ($es_referencia ? 'bg-primary text-white border-0 shadow-sm' : 'bg-light border-0 shadow-sm') }}">
                             <div class="card-body py-2 text-center">
-                                <div class="fw-bold text-dark">
+                                @if ($es_referencia)
+                                    <div class="text-uppercase small fw-bold mb-1" style="opacity:.85">
+                                        <i class="fa-solid fa-eye"></i> Referencia
+                                    </div>
+                                @endif
+                                <div class="fw-bold {{ $es_final ? 'h4' : ($es_referencia ? 'h5' : '') }} {{ ($es_final || $es_referencia) ? 'text-white' : 'text-dark' }}">
                                     {{ $campo_lleno->nombre_campo }}
                                 </div>
-                                <div class="fw-bold text-primary fs-5">
+                                <div class="fw-bold {{ $es_final ? 'fs-1' : ($es_referencia ? 'fs-3' : 'fs-4') }} {{ ($es_final || $es_referencia) ? 'text-white' : 'text-primary' }}">
                                     @if($campo_lleno->unidad_medida === 'pesos')
                                         $ {{ number_format($campo_lleno->informacion_campo, 2) }}
                                     @elseif($campo_lleno->unidad_medida === 'porcentaje')

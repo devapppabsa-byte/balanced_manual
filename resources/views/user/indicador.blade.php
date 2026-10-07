@@ -149,7 +149,7 @@ use Carbon\Carbon;
 
                         
                             {{-- si la craga del excel es diferente a este mes y año o si la carga del indicador es menor o igual a ahora --}}
-                            @if ($carga_excel !== $ahora  || $carga_indicador === $ahora)
+                            @if ($carga_excel !== $ahora  || $carga_indicador === $ahora || $ya_llenado_periodo)
 
                                 @if ($carga_excel !== $ahora)
                                     <div class="col-auto">
@@ -160,7 +160,7 @@ use Carbon\Carbon;
                                     </div>
                                 @endif
 
-                                @if ($carga_indicador === $ahora)
+                                @if ($carga_indicador === $ahora || $ya_llenado_periodo)
                                     <div class="col-auto">
                                         <button class="btn btn-danger btn-sm w-100" onclick="toastr.warning('{{'Ya se registro la información de este mes '}}', 'Aviso!')">
                                             <i class="fa fa-plus"></i>

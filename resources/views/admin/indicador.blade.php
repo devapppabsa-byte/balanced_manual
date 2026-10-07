@@ -483,6 +483,11 @@ OS --}}
                     @csrf @method('PUT')
 
                     <div class="form-group">
+                        <input type="text" name="nombre_campo" class="form-control form-control-lg" value="{{$campo_calculado->nombre}}" required>
+                        <label class="form-label">Nombre del campo</label>
+                    </div>
+
+                    <div class="form-group">
                         <select name="unidad_medida" 
                                 class="form-select form-select-lg w-100 {{ $errors->first('unidad_medida') ? 'is-invalid' : '' }}"  
                                 id="unidad_medida{{$campo_calculado->id}}" 
@@ -604,6 +609,11 @@ OS --}}
                     @csrf @method('PUT')
 
                     <div class="form-group">
+                        <input type="text" name="nombre_campo" class="form-control form-control-lg" value="{{$campo_precargado->nombre}}" required>
+                        <label class="form-label">Nombre del campo</label>
+                    </div>
+
+                    <div class="form-group">
                         <select name="unidad_medida" 
                                 class="form-select form-select-lg w-100 {{ $errors->first('unidad_medida') ? 'is-invalid' : '' }}"  
                                 id="unidad_medida{{$campo_precargado->id}}" 
@@ -715,6 +725,11 @@ OS --}}
 
                 <form action="{{route('editar.campo', [$campo_vacio->id, 'vacio'])}}" method="POST">
                     @csrf @method('PUT')
+
+                    <div class="form-group">
+                        <input type="text" name="nombre_campo" class="form-control form-control-lg" value="{{$campo_vacio->nombre}}" required>
+                        <label class="form-label">Nombre del campo</label>
+                    </div>
 
                     <div class="form-group">
                         <select name="unidad_medida" 
