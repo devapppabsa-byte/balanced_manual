@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     
-    <meta name="viewport" content="width=device-width, initial-scale=0.80">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title')</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css" integrity="sha512-2SwdPD6INVrV/lHTZbO2nodKhrnDdJK9/kg2XD1r9uGqPo1cUbujc+IYdlYdEErWNu69gVcYgdxlmVmzTWnetw==" crossorigin="anonymous" referrerpolicy="no-referrer" />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&icon_names=groups" /> 
@@ -16,11 +16,22 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/quill-better-table@1.2.10/dist/quill-better-table.css"/>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/choices.js/public/assets/styles/choices.min.css" />
     <style>
+/* 
+        html{
+            zoom: 1;
+        } */
 
         body{
             margin: 0px;
             padding: 0px;
-            cursor: 
+        }
+
+        /* MDB calcula mal el scrollbar con html{zoom} (inyecta ~299px): neutralizar */
+        body.modal-open,
+        .modal.show,
+        .fixed-top, .fixed-bottom, .is-fixed, .sticky-top {
+            padding-right: 0 !important;
+            padding-left: 0 !important;
         }
 
         #editor_info_extra.ck-editor__editable_inline {

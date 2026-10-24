@@ -40,5 +40,29 @@ class Encuesta extends Model
     
     }
 
+    public function departamentos(){
+
+        return $this->belongsToMany(Departamento::class, 'encuesta_departamento', 'id_encuesta', 'id_departamento');
+    
+    }
+
+    public function scopeVisiblesPara($query, $idDepartamento){
+
+        return $query->where(function ($q) use ($idDepartamento) {
+            $q->where('id_departamento', $idDepartamento)
+                ->orWhereHas('departamentos', fn ($sub) => $sub->where('departamentos.id', $idDepartamento));
+        });
+    
+    }
+
+    public function esVisibleParaDepartamento($idDepartamento): bool
+    {
+        if ((int) $this->id_departamento === (int) $idDepartamento) {
+            return true;
+        }
+
+        return $this->departamentos->contains('id', (int) $idDepartamento);
+    }
+
 
 }

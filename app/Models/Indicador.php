@@ -21,7 +21,12 @@ class Indicador extends Model
         'creador',
         'unidad_medida',
         'variacion',
-        'planta'
+        'planta',
+        'mostrar_grafica_pie'
+    ];
+
+    protected $casts = [
+        'mostrar_grafica_pie' => 'boolean',
     ];
 
 

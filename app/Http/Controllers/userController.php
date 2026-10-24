@@ -18,7 +18,7 @@ use App\Models\Cliente;
 use App\Models\Respuesta;
 use App\Models\Encuesta;
 use App\Models\IndicadorLleno;
-use App\Models\ApartadoNorma;
+use App\Models\Publicacion;
 use App\Models\CumplimientoNorma;
 use Illuminate\Support\Facades\DB;
 
@@ -81,6 +81,10 @@ class userController extends Controller
 
     public function perfil_user(){   
 
+        $publicaciones = Publicacion::with(['admin', 'archivos'])
+            ->orderByDesc('published_at')
+            ->orderByDesc('id')
+            ->paginate(5);
 
         $year = Carbon::now()->year;
 
@@ -380,20 +384,37 @@ $meses = collect()
     
 
 
-        return view('user.perfil_user', compact('indicadores_list', 'ponderacion', 'encuestas', 'resultado_normas', 'cumplimiento_general', 'indicadores'));
+        return view('user.perfil_user', compact('indicadores_list', 'ponderacion', 'encuestas', 'resultado_normas', 'cumplimiento_general', 'indicadores', 'publicaciones'));
 
     }
 
 
 
 
+    public function publicaciones_feed(Request $request)
+    {
+        $publicaciones = Publicacion::with(['admin', 'archivos'])
+            ->orderByDesc('published_at')
+            ->orderByDesc('id')
+            ->paginate(5);
+
+        if ($request->ajax()) {
+            $html = '';
+            foreach ($publicaciones as $publicacion) {
+                $html .= view('user.partials.publicacion_card', compact('publicacion'))->render();
+            }
+            return response()->json([
+                'html' => $html,
+                'next_page' => $publicaciones->hasMorePages() ? $publicaciones->currentPage() + 1 : null,
+            ]);
+        }
+
+        return redirect()->route('perfil.usuario');
+    }
+
+
+
     public function eliminar_usuario(User $usuario){
-
-        $autor = 'Id: '.auth()->guard('admin')->user()->id.' - '.auth()->guard('admin')->user()->nombre .' - '. $puesto_autor = auth()->guard('admin')->user()->puesto;
-
-
-
-        $usuario_eliminado = User::findOrFail($usuario->id);
 
         $usuario_eliminado->delete();
 
@@ -545,7 +566,7 @@ $meses = collect()
         
          $id_user = Auth::user()->id;
          $id_depto = Auth::user()->departamento->id;
-         $encuestas = Encuesta::where('id_departamento', $id_depto)->get();
+         $encuestas = Encuesta::visiblesPara($id_depto)->get();
 
 
 
@@ -557,7 +578,7 @@ $meses = collect()
 
     public function encuesta_index_user(Encuesta $encuesta){
 
-        
+        abort_unless($encuesta->esVisibleParaDepartamento(Auth::user()->id_departamento), 403, 'No tienes acceso a esta encuesta.');
          
         //checo si la encuesta ya fue contestada
         $existe = ClienteEncuesta::where('id_encuesta', $encuesta->id)->get();
@@ -583,13 +604,14 @@ $meses = collect()
                 ->join('clientes', 'respuestas.id_cliente', '=', 'clientes.id')
                 ->where('preguntas.id_encuesta', $encuesta->id)
                 ->where('preguntas.cuantificable', 1)
-                ->groupBy('clientes.id', 'clientes.nombre', 'respuestas.created_at')
+                ->groupBy('clientes.id', 'clientes.nombre', DB::raw('DATE(respuestas.created_at)'))
                 ->select(
                     'clientes.nombre as cliente',
-                    DB::raw('respuestas.created_at as momento'),
+                    'clientes.id as id_cliente',
+                    DB::raw('DATE(respuestas.created_at) as momento'),
                     DB::raw('AVG(respuestas.respuesta) as puntuacion')
                 )
-                ->orderBy('respuestas.created_at', 'desc')
+                ->orderBy('momento', 'desc')
                 ->get();
 
             $labels  = $resultados->map(fn($r) => $r->cliente . ' (' . Carbon::parse($r->momento)->translatedFormat('d/m/y') . ')');
@@ -604,14 +626,40 @@ $meses = collect()
         $labels_s1  = $semestre1->map(fn($r) => $r->cliente . ' (' . Carbon::parse($r->momento)->translatedFormat('d/m/y') . ')')->values();
         $valores_s1 = $semestre1->pluck('puntuacion')->map(fn($v) => round($v, 2))->values();
         $total_s1   = $semestre1->count();
+        $clientes_s1 = $semestre1->pluck('cliente')->unique()->count();
+        $promedio_s1 = $total_s1 > 0 ? round($semestre1->avg('puntuacion'), 2) : 0;
+        $pct_s1      = round($promedio_s1 * 10, 1);
 
         $labels_s2  = $semestre2->map(fn($r) => $r->cliente . ' (' . Carbon::parse($r->momento)->translatedFormat('d/m/y') . ')')->values();
         $valores_s2 = $semestre2->pluck('puntuacion')->map(fn($v) => round($v, 2))->values();
         $total_s2   = $semestre2->count();
+        $clientes_s2 = $semestre2->pluck('cliente')->unique()->count();
+        $promedio_s2 = $total_s2 > 0 ? round($semestre2->avg('puntuacion'), 2) : 0;
+        $pct_s2      = round($promedio_s2 * 10, 1);
+
+        //Mapa cliente+día -> id de contestación (primera aux del día) para enlazar desde las gráficas
+        $mapa = [];
+        foreach ($contestaciones as $cont) {
+            $clave = $cont->id_cliente . '|' . Carbon::parse($cont->created_at)->format('Y-m-d');
+            if (!isset($mapa[$clave])) {
+                $mapa[$clave] = $cont->id;
+            }
+        }
+
+        $urls_s1 = $semestre1->map(fn($r) => route('show.respuestas.usuario', [
+            'cliente' => $r->id_cliente,
+            'encuesta' => $encuesta->id,
+            'contestacion' => $mapa[$r->id_cliente.'|'.Carbon::parse($r->momento)->format('Y-m-d')] ?? null
+        ]))->values();
+
+        $urls_s2 = $semestre2->map(fn($r) => route('show.respuestas.usuario', [
+            'cliente' => $r->id_cliente,
+            'encuesta' => $encuesta->id,
+            'contestacion' => $mapa[$r->id_cliente.'|'.Carbon::parse($r->momento)->format('Y-m-d')] ?? null
+        ]))->values();
 
 
-
-        return view('user.detalle_encuesta', compact('resultados', 'existe', 'encuesta', 'preguntas', 'contestaciones', 'clientes', 'labels', 'valores', 'labels_s1', 'valores_s1', 'total_s1', 'labels_s2', 'valores_s2', 'total_s2'));
+        return view('user.detalle_encuesta', compact('resultados', 'existe', 'encuesta', 'preguntas', 'contestaciones', 'clientes', 'labels', 'valores', 'labels_s1', 'valores_s1', 'total_s1', 'clientes_s1', 'promedio_s1', 'pct_s1', 'labels_s2', 'valores_s2', 'total_s2', 'clientes_s2', 'promedio_s2', 'pct_s2', 'urls_s1', 'urls_s2'));
 
 
     }

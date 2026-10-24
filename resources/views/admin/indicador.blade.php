@@ -482,56 +482,74 @@ OS --}}
                 <form action="{{route('editar.campo', [$campo_calculado->id, 'calculado'])}}" method="POST">
                     @csrf @method('PUT')
 
-                    <div class="form-group">
-                        <input type="text" name="nombre_campo" class="form-control form-control-lg" value="{{$campo_calculado->nombre}}" required>
-                        <label class="form-label">Nombre del campo</label>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <input type="text" name="nombre_campo" class="form-control form-control-lg" value="{{$campo_calculado->nombre}}" required>
+                                <label class="form-label">Nombre del campo</label>
+                            </div>
+
+                            <div class="form-group">
+                                <select name="unidad_medida" 
+                                        class="form-select form-select-lg w-100 {{ $errors->first('unidad_medida') ? 'is-invalid' : '' }}"  
+                                        id="unidad_medida{{$campo_calculado->id}}" 
+                                        required>
+            
+                                    <option value="" disabled {{ old('unidad_medida', $campo_calculado->unidad_medida) ? '' : 'selected' }}>
+                                        Selecciona la Unidad de Medida
+                                    </option>
+            
+                                    <option value="dias" 
+                                        {{ old('unidad_medida', $campo_calculado->unidad_medida) == 'dias' ? 'selected' : '' }}>
+                                        Días
+                                    </option>
+            
+                                    <option value="toneladas" 
+                                        {{ old('unidad_medida', $campo_calculado->unidad_medida) == 'toneladas' ? 'selected' : '' }}>
+                                        Toneladas
+                                    </option>
+            
+                                    <option value="porcentaje" 
+                                        {{ old('unidad_medida', $campo_calculado->unidad_medida) == 'porcentaje' ? 'selected' : '' }}>
+                                        % Porcentaje
+                                    </option>
+            
+                                    <option value="pesos" 
+                                        {{ old('unidad_medida', $campo_calculado->unidad_medida) == 'pesos' ? 'selected' : '' }}>
+                                        $ Pesos
+                                    </option>
+                                    <option value="unidad" 
+                                        {{ old('unidad_medida', $campo_calculado->unidad_medida) == 'unidad' ? 'selected' : '' }}>
+                                        Unidad
+                                    </option>
+            
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" name="referencia" value="on" id="referencia_calculado{{ $campo_calculado->id }}"
+                                    {{ $campo_calculado->referencia === 'on' ? 'checked' : '' }}>
+                                <label class="form-check-label" for="referencia_calculado{{ $campo_calculado->id }}">
+                                    Campo de referencia
+                                </label>
+                            </div>
+
+                            @if($campo_calculado->resultado_final === 'on' || $campo_calculado->referencia === 'on')
+                            <div class="form-group mt-3">
+                                <input type="color" name="color" id="color_calculado{{ $campo_calculado->id }}"
+                                    class="form-control form-control-color"
+                                    value="{{ old('color', $campo_calculado->color ?? '#3498db') }}">
+                                <label class="form-label mt-1" for="color_calculado{{ $campo_calculado->id }}">Color en gráfica de pie</label>
+                            </div>
+                            <div class="alert alert-warning py-2 small mb-0 mt-2" role="alert">
+                                <i class="fa-solid fa-triangle-exclamation me-1"></i>¡Ojo con el pastel! La gráfica de pie reparte el 100% entre los campos marcados como <strong>final</strong> y <strong>referencia</strong>: si no suman 100%, los porcentajes salen chuecos y el pastel no cuadra. Revísalos antes de activar.
+                            </div>
+                            @endif
+                        </div>
                     </div>
 
-                    <div class="form-group">
-                        <select name="unidad_medida" 
-                                class="form-select form-select-lg w-100 {{ $errors->first('unidad_medida') ? 'is-invalid' : '' }}"  
-                                id="unidad_medida{{$campo_calculado->id}}" 
-                                required>
-    
-                            <option value="" disabled {{ old('unidad_medida', $campo_calculado->unidad_medida) ? '' : 'selected' }}>
-                                Selecciona la Unidad de Medida
-                            </option>
-    
-                            <option value="dias" 
-                                {{ old('unidad_medida', $campo_calculado->unidad_medida) == 'dias' ? 'selected' : '' }}>
-                                Días
-                            </option>
-    
-                            <option value="toneladas" 
-                                {{ old('unidad_medida', $campo_calculado->unidad_medida) == 'toneladas' ? 'selected' : '' }}>
-                                Toneladas
-                            </option>
-    
-                            <option value="porcentaje" 
-                                {{ old('unidad_medida', $campo_calculado->unidad_medida) == 'porcentaje' ? 'selected' : '' }}>
-                                % Porcentaje
-                            </option>
-    
-                            <option value="pesos" 
-                                {{ old('unidad_medida', $campo_calculado->unidad_medida) == 'pesos' ? 'selected' : '' }}>
-                                $ Pesos
-                            </option>
-                            <option value="unidad" 
-                                {{ old('unidad_medida', $campo_calculado->unidad_medida) == 'unidad' ? 'selected' : '' }}>
-                                Unidad
-                            </option>
-    
-                        </select>
-                    </div>
-
-                    <div class="form-check form-switch mt-3">
-                        <input class="form-check-input" type="checkbox" name="referencia" value="on" id="referencia_calculado{{ $campo_calculado->id }}"
-                            {{ $campo_calculado->referencia === 'on' ? 'checked' : '' }}>
-                        <label class="form-check-label" for="referencia_calculado{{ $campo_calculado->id }}">
-                            Campo de referencia
-                        </label>
-                    </div>
-                    
                     <div class="form-group mt-3">
                         <button  class="btn btn-primary w-100 py-3" data-mdb-ripple-init>
                             Editar
@@ -608,46 +626,52 @@ OS --}}
                 <form action="{{route('editar.campo', [$campo_precargado->id, 'precargado'])}}" method="POST">
                     @csrf @method('PUT')
 
-                    <div class="form-group">
-                        <input type="text" name="nombre_campo" class="form-control form-control-lg" value="{{$campo_precargado->nombre}}" required>
-                        <label class="form-label">Nombre del campo</label>
-                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <input type="text" name="nombre_campo" class="form-control form-control-lg" value="{{$campo_precargado->nombre}}" required>
+                                <label class="form-label">Nombre del campo</label>
+                            </div>
+                        </div>
 
-                    <div class="form-group">
-                        <select name="unidad_medida" 
-                                class="form-select form-select-lg w-100 {{ $errors->first('unidad_medida') ? 'is-invalid' : '' }}"  
-                                id="unidad_medida{{$campo_precargado->id}}" 
-                                required>
-    
-                            <option value="" disabled {{ old('unidad_medida', $campo_precargado->unidad_medida) ? '' : 'selected' }}>
-                                Selecciona la Unidad de Medida
-                            </option>
-    
-                            <option value="dias" 
-                                {{ old('unidad_medida', $campo_precargado->unidad_medida) == 'dias' ? 'selected' : '' }}>
-                                Días
-                            </option>
-    
-                            <option value="toneladas" 
-                                {{ old('unidad_medida', $campo_precargado->unidad_medida) == 'toneladas' ? 'selected' : '' }}>
-                                Toneladas
-                            </option>
-    
-                            <option value="porcentaje" 
-                                {{ old('unidad_medida', $campo_precargado->unidad_medida) == 'porcentaje' ? 'selected' : '' }}>
-                                % Porcentaje
-                            </option>
-    
-                            <option value="pesos" 
-                                {{ old('unidad_medida', $campo_precargado->unidad_medida) == 'pesos' ? 'selected' : '' }}>
-                                $ Pesos
-                            </option>
-                            <option value="unidad" 
-                                {{ old('unidad_medida', $campo_precargado->unidad_medida) == 'unidad' ? 'selected' : '' }}>
-                                Unidad
-                            </option>
-    
-                        </select>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <select name="unidad_medida" 
+                                        class="form-select form-select-lg w-100 {{ $errors->first('unidad_medida') ? 'is-invalid' : '' }}"  
+                                        id="unidad_medida{{$campo_precargado->id}}" 
+                                        required>
+            
+                                    <option value="" disabled {{ old('unidad_medida', $campo_precargado->unidad_medida) ? '' : 'selected' }}>
+                                        Selecciona la Unidad de Medida
+                                    </option>
+            
+                                    <option value="dias" 
+                                        {{ old('unidad_medida', $campo_precargado->unidad_medida) == 'dias' ? 'selected' : '' }}>
+                                        Días
+                                    </option>
+            
+                                    <option value="toneladas" 
+                                        {{ old('unidad_medida', $campo_precargado->unidad_medida) == 'toneladas' ? 'selected' : '' }}>
+                                        Toneladas
+                                    </option>
+            
+                                    <option value="porcentaje" 
+                                        {{ old('unidad_medida', $campo_precargado->unidad_medida) == 'porcentaje' ? 'selected' : '' }}>
+                                        % Porcentaje
+                                    </option>
+            
+                                    <option value="pesos" 
+                                        {{ old('unidad_medida', $campo_precargado->unidad_medida) == 'pesos' ? 'selected' : '' }}>
+                                        $ Pesos
+                                    </option>
+                                    <option value="unidad" 
+                                        {{ old('unidad_medida', $campo_precargado->unidad_medida) == 'unidad' ? 'selected' : '' }}>
+                                        Unidad
+                                    </option>
+            
+                                </select>
+                            </div>
+                        </div>
                     </div>
                     
                     <div class="form-group mt-3">
@@ -726,56 +750,74 @@ OS --}}
                 <form action="{{route('editar.campo', [$campo_vacio->id, 'vacio'])}}" method="POST">
                     @csrf @method('PUT')
 
-                    <div class="form-group">
-                        <input type="text" name="nombre_campo" class="form-control form-control-lg" value="{{$campo_vacio->nombre}}" required>
-                        <label class="form-label">Nombre del campo</label>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <input type="text" name="nombre_campo" class="form-control form-control-lg" value="{{$campo_vacio->nombre}}" required>
+                                <label class="form-label">Nombre del campo</label>
+                            </div>
+
+                            <div class="form-group">
+                                <select name="unidad_medida" 
+                                        class="form-select form-select-lg w-100 {{ $errors->first('unidad_medida') ? 'is-invalid' : '' }}"  
+                                        id="""" 
+                                        required>
+            
+                                    <option value="" disabled {{ old('unidad_medida', $campo_vacio->unidad_medida) ? '' : 'selected' }}>
+                                        Selecciona la Unidad de Medida
+                                    </option>
+            
+                                    <option value="dias" 
+                                        {{ old('unidad_medida', $campo_vacio->unidad_medida) == 'dias' ? 'selected' : '' }}>
+                                        Días
+                                    </option>
+            
+                                    <option value="toneladas" 
+                                        {{ old('unidad_medida', $campo_vacio->unidad_medida) == 'toneladas' ? 'selected' : '' }}>
+                                        Toneladas
+                                    </option>
+            
+                                    <option value="porcentaje" 
+                                        {{ old('unidad_medida', $campo_vacio->unidad_medida) == 'porcentaje' ? 'selected' : '' }}>
+                                        % Porcentaje
+                                    </option>
+            
+                                    <option value="pesos" 
+                                        {{ old('unidad_medida', $campo_vacio->unidad_medida) == 'pesos' ? 'selected' : '' }}>
+                                        $ Pesos
+                                    </option>
+                                    <option value="unidad" 
+                                        {{ old('unidad_medida', $campo_vacio->unidad_medida) == 'unidad' ? 'selected' : '' }}>
+                                        Unidad
+                                    </option>
+            
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" name="referencia" value="on" id="referencia_vacio{{ $campo_vacio->id }}"
+                                    {{ $campo_vacio->referencia === 'on' ? 'checked' : '' }}>
+                                <label class="form-check-label" for="referencia_vacio{{ $campo_vacio->id }}">
+                                    Campo de referencia
+                                </label>
+                            </div>
+
+                            @if($campo_vacio->referencia === 'on')
+                            <div class="form-group mt-3">
+                                <input type="color" name="color" id="color_vacio{{ $campo_vacio->id }}"
+                                    class="form-control form-control-color"
+                                    value="{{ old('color', $campo_vacio->color ?? '#3498db') }}">
+                                <label class="form-label mt-1" for="color_vacio{{ $campo_vacio->id }}">Color en gráfica de pie</label>
+                            </div>
+                            <div class="alert alert-warning py-2 small mb-0 mt-2" role="alert">
+                                <i class="fa-solid fa-triangle-exclamation me-1"></i>¡Ojo con el pastel! La gráfica de pie reparte el 100% entre los campos marcados como <strong>final</strong> y <strong>referencia</strong>: si no suman 100%, los porcentajes salen chuecos y el pastel no cuadra. Revísalos antes de activar.
+                            </div>
+                            @endif
+                        </div>
                     </div>
 
-                    <div class="form-group">
-                        <select name="unidad_medida" 
-                                class="form-select form-select-lg w-100 {{ $errors->first('unidad_medida') ? 'is-invalid' : '' }}"  
-                                id="""" 
-                                required>
-    
-                            <option value="" disabled {{ old('unidad_medida', $campo_vacio->unidad_medida) ? '' : 'selected' }}>
-                                Selecciona la Unidad de Medida
-                            </option>
-    
-                            <option value="dias" 
-                                {{ old('unidad_medida', $campo_vacio->unidad_medida) == 'dias' ? 'selected' : '' }}>
-                                Días
-                            </option>
-    
-                            <option value="toneladas" 
-                                {{ old('unidad_medida', $campo_vacio->unidad_medida) == 'toneladas' ? 'selected' : '' }}>
-                                Toneladas
-                            </option>
-    
-                            <option value="porcentaje" 
-                                {{ old('unidad_medida', $campo_vacio->unidad_medida) == 'porcentaje' ? 'selected' : '' }}>
-                                % Porcentaje
-                            </option>
-    
-                            <option value="pesos" 
-                                {{ old('unidad_medida', $campo_vacio->unidad_medida) == 'pesos' ? 'selected' : '' }}>
-                                $ Pesos
-                            </option>
-                            <option value="unidad" 
-                                {{ old('unidad_medida', $campo_vacio->unidad_medida) == 'unidad' ? 'selected' : '' }}>
-                                Unidad
-                            </option>
-    
-                        </select>
-                    </div>
-
-                    <div class="form-check form-switch mt-3">
-                        <input class="form-check-input" type="checkbox" name="referencia" value="on" id="referencia_vacio{{ $campo_vacio->id }}"
-                            {{ $campo_vacio->referencia === 'on' ? 'checked' : '' }}>
-                        <label class="form-check-label" for="referencia_vacio{{ $campo_vacio->id }}">
-                            Campo de referencia
-                        </label>
-                    </div>
-                    
                     <div class="form-group mt-3">
                         <button  class="btn btn-primary w-100 py-3" data-mdb-ripple-init>
                             Editar

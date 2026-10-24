@@ -748,9 +748,10 @@
 
                 </div>
 
+                @if ($indicador->mostrar_grafica_pie)
                 <div class="col-12 p-1 bg-white mt-3 p-3">
 
-                    <h4>{{ request('campos_a_graficar') ? request('campos_a_graficar') : 'Gráfico de Dona'  }} |
+                    <h4>{{ request('campos_a_graficar') ? request('campos_a_graficar') : 'Gráfico de Pie'  }} |
 
                         {!!  
                             empty($indicador->planta)
@@ -762,6 +763,7 @@
                     </h4>
                     <canvas id="graficoPie"></canvas>
                 </div>
+                @endif
 
             </div>
         </div>
@@ -2067,48 +2069,18 @@ document.addEventListener("DOMContentLoaded", function () {
 <script>
     document.addEventListener("DOMContentLoaded", function () {
     const UNIDAD_MEDIDA_CAMPO   = "{{ $datos_campo_graficar->unidad_medida }}"
-    if (!window.datos || window.datos.length === 0) return;
 
-    let dataPie;
-    let labelsPie;
-    let coloresPie;
-
-    if (MODO_DINAMICO) {
-
-        dataPie = dataValores;
-        labelsPie = labels;
-        coloresPie = "rgba(143, 193, 76, 1)";
-
-    } else {
-
-        let dentro = 0;
-        let fuera = 0;
-
-        dataValores.forEach(v => {
-            if (v === null) return;
-
-            if (VARIACION_ON) {
-                if (v < LIMITE_INFERIOR || v > LIMITE_SUPERIOR) {
-                    fuera++;
-                } else {
-                    dentro++;
-                }
-            } else {
-                if (TIPO_INDICADOR === "riesgo") {
-                    v < META_MINIMA ? dentro++ : fuera++;
-                } else {
-                    v < META_MINIMA ? fuera++ : dentro++;
-                }
-            }
-        });
-
-        dataPie = [dentro, fuera];
-        labelsPie = ["Dentro de meta", "Fuera de meta"];
-        coloresPie = ["rgba(75,192,75,0.8)", "rgba(255,99,132,0.8)"];
-    }
+    const pieDatos = @json($pie_final_referencia) || [];
 
     const ctxPie = document.getElementById("graficoPie");
     if (!ctxPie) return;
+    if (!pieDatos.length) return;
+
+    const PALETA_PIE = ["#3498db","#2ecc71","#e74c3c","#f1c40f","#9b59b6","#1abc9c","#e67e22","#34495e","#16a085","#c0392b","#2980b9","#27ae60"];
+
+    const labelsPie = pieDatos.map(d => d.nombre_campo);
+    const dataPie = pieDatos.map(d => d.valor);
+    const coloresPie = pieDatos.map((d, i) => d.color || PALETA_PIE[i % PALETA_PIE.length]);
 
     if (window.miGraficaPie) {
         window.miGraficaPie.destroy();
@@ -2116,13 +2088,15 @@ document.addEventListener("DOMContentLoaded", function () {
 
     window.miGraficaPie = new Chart(ctxPie.getContext("2d"), {
 
-        type: "doughnut",
+        type: "pie",
 
         data: {
             labels: labelsPie,
             datasets: [{
                 data: dataPie,
-                backgroundColor: coloresPie
+                backgroundColor: coloresPie,
+                borderColor: "#ffffff",
+                borderWidth: 2
             }]
         },
 
@@ -2130,38 +2104,25 @@ document.addEventListener("DOMContentLoaded", function () {
             responsive: true,
             plugins: {
                 legend: {
-                    display: !MODO_DINAMICO
+                    display: true,
+                    position: 'bottom'
                 },
                 datalabels: {
-                    formatter: (value, ctx) => {
-                   
-                        if (!MODO_DINAMICO) {
-                            const total = ctx.chart._metasets[0].total;
-                            const porcentaje = (value / total * 100).toFixed(1);
-                            return porcentaje + "%";
-                        }
-                        else{
-                            const label = ctx.chart.data.labels[ctx.dataIndex];
-                            let valorFormateado = Number(value).toLocaleString('es-MX');
-    
-          
-                            if (UNIDAD_MEDIDA_CAMPO === "pesos") {
-                                valorFormateado = "$" + valorFormateado;
-                            } else if (UNIDAD_MEDIDA_CAMPO === "porcentaje") {
-                                valorFormateado = valorFormateado + "%";
-                            } else if (UNIDAD_MEDIDA_CAMPO === "dias") {
-                                valorFormateado = valorFormateado + " días";
-                            } else if (UNIDAD_MEDIDA_CAMPO) {
-                                valorFormateado = valorFormateado + " " + UNIDAD_MEDIDA_CAMPO;
-                            }
-                            return label + '\n' + valorFormateado;
-
-                        }
-
-
+                    display: (ctx) => {
+                        const total = ctx.chart._metasets[0].total;
+                        return total ? (ctx.dataset.data[ctx.dataIndex] / total * 100) >= 5 : false;
                     },
-                    color: '#000000',
-                    font: { weight: 'bold', size: 12 }
+                    formatter: (value, ctx) => {
+                        const total = ctx.chart._metasets[0].total;
+                        const porcentaje = (value / total * 100).toFixed(1);
+                        const nombre = ctx.chart.data.labels[ctx.dataIndex];
+                        return [nombre, porcentaje + "%"];
+                    },
+                    color: '#ffffff',
+                    textAlign: 'center',
+                    textStrokeColor: 'rgba(0,0,0,0.55)',
+                    textStrokeWidth: 4,
+                    font: { weight: 'bold', size: 20 }
                 }
             }
         },

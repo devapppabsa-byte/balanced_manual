@@ -143,26 +143,75 @@ $departamentos = Departamento::orderby("created_at", "ASC")->get();
 
         $activo_fecha_periodo = Configuracion::valor('fecha_periodo_manual', '0');
 
-        return view('admin.configuraciones_llenado', compact('bloqueo', 'activo_fecha_periodo'));
+        $departamentos = Departamento::orderBy('nombre')->get();
+
+        $deptos_manual = json_decode(Configuracion::valor('fecha_periodo_manual_departamentos', '[]'), true) ?? [];
+
+        $deptos_estadisticas = json_decode(Configuracion::valor('estadisticas_reevaluacion_departamentos', '[]'), true) ?? [];
+
+        return view('admin.configuraciones_llenado', compact('bloqueo', 'activo_fecha_periodo', 'departamentos', 'deptos_manual', 'deptos_estadisticas'));
 
     }
 
 
     public function configuraciones_llenado_update(Request $request){
 
-        $bloqueo = $request->has('bloqueo_llenado') ? '1' : '0';
+        //solo se actualiza el bloqueo si se envio desde su form
+        if ($request->input('form_bloqueo') === '1') {
 
-        Configuracion::updateOrCreate(
-            ['clave' => 'bloqueo_llenado_indicadores'],
-            ['valor' => $bloqueo]
-        );
+            $bloqueo = $request->has('bloqueo_llenado') ? '1' : '0';
 
-        $fecha_periodo_manual = $request->has('fecha_periodo_manual') ? '1' : '0';
+            Configuracion::updateOrCreate(
+                ['clave' => 'bloqueo_llenado_indicadores'],
+                ['valor' => $bloqueo]
+            );
+        } else {
+            $bloqueo = Configuracion::valor('bloqueo_llenado_indicadores', '0');
+        }
 
-        Configuracion::updateOrCreate(
-            ['clave' => 'fecha_periodo_manual'],
-            ['valor' => $fecha_periodo_manual]
-        );
+        //solo se actualiza el periodo manual si se envio desde su form
+        if ($request->input('form_periodo_manual') === '1') {
+
+            $request->validate([
+                'departamentos_manual' => 'nullable|array',
+                'departamentos_manual.*' => 'exists:departamentos,id',
+            ]);
+
+            $fecha_periodo_manual = $request->has('fecha_periodo_manual') ? '1' : '0';
+
+            $departamentos_manual = array_values(array_map('intval', $request->input('departamentos_manual', [])));
+
+            Configuracion::updateOrCreate(
+                ['clave' => 'fecha_periodo_manual'],
+                ['valor' => $fecha_periodo_manual]
+            );
+
+            Configuracion::updateOrCreate(
+                ['clave' => 'fecha_periodo_manual_departamentos'],
+                ['valor' => json_encode($departamentos_manual)]
+            );
+        } else {
+            $fecha_periodo_manual = Configuracion::valor('fecha_periodo_manual', '0');
+            $departamentos_manual = json_decode(Configuracion::valor('fecha_periodo_manual_departamentos', '[]'), true) ?? [];
+        }
+
+        //solo se actualiza el acceso a estadisticas generales si se envio desde su form
+        if ($request->input('form_estadisticas') === '1') {
+
+            $request->validate([
+                'departamentos_estadisticas' => 'nullable|array',
+                'departamentos_estadisticas.*' => 'exists:departamentos,id',
+            ]);
+
+            $departamentos_estadisticas = array_values(array_map('intval', $request->input('departamentos_estadisticas', [])));
+
+            Configuracion::updateOrCreate(
+                ['clave' => 'estadisticas_reevaluacion_departamentos'],
+                ['valor' => json_encode($departamentos_estadisticas)]
+            );
+        } else {
+            $departamentos_estadisticas = json_decode(Configuracion::valor('estadisticas_reevaluacion_departamentos', '[]'), true) ?? [];
+        }
 
         $autor = auth()->id();
 
@@ -170,7 +219,7 @@ $departamentos = Departamento::orderby("created_at", "ASC")->get();
             'autor' => $autor,
             'accion' => "update_configuracion",
             'ip' => request()->ip(),
-            'descripcion' => "Se actualizo la configuracion 'bloqueo_llenado_indicadores' a: " . ($bloqueo === '1' ? 'activado' : 'desactivado') . " y 'fecha_periodo_manual' a: " . ($fecha_periodo_manual === '1' ? 'activado' : 'desactivado'),
+            'descripcion' => "Se actualizo la configuracion 'bloqueo_llenado_indicadores' a: " . ($bloqueo === '1' ? 'activado' : 'desactivado') . " y 'fecha_periodo_manual' a: " . ($fecha_periodo_manual === '1' ? 'activado' : 'desactivado') . ($fecha_periodo_manual === '1' ? ' con departamentos: ' . ($departamentos_manual ? implode(', ', $departamentos_manual) : 'ninguno') : '') . ". 'estadisticas_reevaluacion_departamentos': " . ($departamentos_estadisticas ? implode(', ', $departamentos_estadisticas) : 'ninguno'),
         ]);
 
         session()->flash('success', 'Configuración actualizada correctamente');

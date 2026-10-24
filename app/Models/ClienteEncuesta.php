@@ -8,7 +8,7 @@ class ClienteEncuesta extends Model
 {
     
     protected $table = "aux_cliente_encuesta";
-    protected $fillable = ['id_cliente', 'id_encuesta'];
+    protected $fillable = ['id_cliente', 'id_encuesta', 'created_at', 'updated_at'];
 
 
 

@@ -491,7 +491,7 @@
                             <div class="fw-semibold">{{ $item->nombre_campo }}</div>
                             <div class="text-muted">
                                 {{ $item->informacion_campo }} ·
-                                {{ $item->created_at->translatedFormat('d M Y H:i') }}
+                                {{-- {{ $item->created_at->translatedFormat('d M Y H:i') }} --}}
                             </div>
                         </div>
                     @endif

@@ -135,6 +135,7 @@ class indicadorController extends Controller
         $indicador->tipo_indicador = $request->tipo_indicador;
         $indicador->variacion = $request->indicador_variacion;
         $indicador->planta = $request->planta;
+        $indicador->mostrar_grafica_pie = $request->has('mostrar_grafica_pie') ? 1 : 0;
 
         // if ($request->planta_1 == "active") $indicador->planta_1 = $request->planta_1;
         // if ($request->planta_2 == "active") $indicador->planta_2 =  $request->planta_2;
@@ -219,6 +220,11 @@ class indicadorController extends Controller
             $cambios[] = "Tipo Indicador: '{$indicador->tipo_indicador}' -> '{$request->tipo_indicador}'";
         }
 
+        $nuevo_mostrar_pie = $request->has('mostrar_grafica_pie') ? 1 : 0;
+        if((int) $indicador->mostrar_grafica_pie !== $nuevo_mostrar_pie) {
+            $cambios[] = "Mostrar grafica de pie: '" . ($indicador->mostrar_grafica_pie ? 'si' : 'no') . "' -> '" . ($nuevo_mostrar_pie ? 'si' : 'no') . "'";
+        }
+
 
 
         $indicador->nombre = $request->nombre_indicador_edit;
@@ -229,6 +235,7 @@ class indicadorController extends Controller
         $indicador->unidad_medida = $request->unidad_medida;
         $indicador->variacion = $request->indicador_variacion_edit;
         $indicador->planta = $request->planta_indicador;
+        $indicador->mostrar_grafica_pie = $nuevo_mostrar_pie;
         $indicador->update();
 
 
@@ -463,10 +470,16 @@ public function editar_campo(Request $request, $campo, $tipo_campo){
         $old_unidad = $vacio->unidad_medida;
         $old_referencia = $vacio->referencia;
         $old_nombre = $vacio->nombre;
+        $old_color = $vacio->color;
         $vacio->unidad_medida = $request->unidad_medida;
         $vacio->referencia = $request->referencia === 'on' ? 'on' : null;
         if ($request->filled('nombre_campo') && $request->nombre_campo !== $old_nombre) {
             $vacio->nombre = $request->nombre_campo;
+        }
+        if ($request->filled('color') && preg_match('/^#[0-9a-fA-F]{6}$/', $request->color)) {
+            $vacio->color = strtolower($request->color);
+        } elseif ($vacio->referencia !== 'on' && !$request->filled('color')) {
+            $vacio->color = null;
         }
         $vacio->update();
 
@@ -497,11 +510,16 @@ public function editar_campo(Request $request, $campo, $tipo_campo){
         $cambio_referencia = (string) $ref_vieja !== (string) $ref_nueva
             ? " - Referencia: '{$ref_vieja}' -> '{$ref_nueva}'"
             : '';
+        $color_viejo = $old_color ?? 'NULL';
+        $color_nuevo = $vacio->color ?? 'NULL';
+        $cambio_color = (string) $color_viejo !== (string) $color_nuevo
+            ? " - Color: '{$color_viejo}' -> '{$color_nuevo}'"
+            : '';
 
         LogBalanced::create([
             'autor' => $autor_log,
             'accion' => "update",
-            'descripcion' => "Se edito el campo vacio: '{$vacio->nombre}'{$cambio_unidad}{$cambio_referencia}{$cambio_nombre}",
+            'descripcion' => "Se edito el campo vacio: '{$vacio->nombre}'{$cambio_unidad}{$cambio_referencia}{$cambio_nombre}{$cambio_color}",
             'ip' => request()->ip()
         ]);
 
@@ -520,10 +538,17 @@ public function editar_campo(Request $request, $campo, $tipo_campo){
         $old_unidad = $calculado->unidad_medida;
         $old_referencia = $calculado->referencia;
         $old_nombre = $calculado->nombre;
+        $califica_color = $calculado->resultado_final === 'on' || $old_referencia === 'on';
+        $old_color = $calculado->color;
         $calculado->unidad_medida = $request->unidad_medida;
         $calculado->referencia = $request->referencia === 'on' ? 'on' : null;
         if ($request->filled('nombre_campo') && $request->nombre_campo !== $old_nombre) {
             $calculado->nombre = $request->nombre_campo;
+        }
+        if ($request->filled('color') && preg_match('/^#[0-9a-fA-F]{6}$/', $request->color)) {
+            $calculado->color = strtolower($request->color);
+        } elseif ($califica_color && !$request->filled('color')) {
+            $calculado->color = null;
         }
         $calculado->update();
 
@@ -554,11 +579,16 @@ public function editar_campo(Request $request, $campo, $tipo_campo){
         $cambio_referencia = (string) $ref_vieja !== (string) $ref_nueva
             ? " - Referencia: '{$ref_vieja}' -> '{$ref_nueva}'"
             : '';
+        $color_viejo = $old_color ?? 'NULL';
+        $color_nuevo = $calculado->color ?? 'NULL';
+        $cambio_color = (string) $color_viejo !== (string) $color_nuevo
+            ? " - Color: '{$color_viejo}' -> '{$color_nuevo}'"
+            : '';
 
         LogBalanced::create([
             'autor' => $autor_log,
             'accion' => "update",
-            'descripcion' => "Se edito el campo calculado: '{$calculado->nombre}'{$cambio_unidad}{$cambio_referencia}{$cambio_nombre}",
+            'descripcion' => "Se edito el campo calculado: '{$calculado->nombre}'{$cambio_unidad}{$cambio_referencia}{$cambio_nombre}{$cambio_color}",
             'ip' => request()->ip()
         ]);
 
@@ -967,7 +997,12 @@ else{
 //variuables para el llenado y borrado de los indicadores
 $bloqueo_llenado = Configuracion::valor('bloqueo_llenado_indicadores', '0');
 
-$activo_fecha_periodo = Configuracion::valor('fecha_periodo_manual', '0');
+$activo_fecha_periodo = $this->periodoManualActivoParaUsuario();
+
+//el periodo manual esta por encima del bloqueo global de llenado
+if ($activo_fecha_periodo === '1') {
+    $bloqueo_llenado = '0';
+}
 
     $periodo_llenado = Carbon::now(config('app.timezone'))->subMonth()->format('Y-m');
     $ya_llenado_periodo = IndicadorLleno::where('id_indicador', $indicador->id)
@@ -975,10 +1010,13 @@ $activo_fecha_periodo = Configuracion::valor('fecha_periodo_manual', '0');
         ->whereRaw("DATE_FORMAT(fecha_periodo, '%Y-%m') = ?", [$periodo_llenado])
         ->exists();
 
+    //datos para la grafica de pie (campos con final on y referencia on dentro del rango de fechas)
+    $pie_final_referencia = $this->datosPieFinalReferencia($indicador, $inicio, $fin);
 
 
 
-    return view('user.indicador_robusto', compact('indicador', 'info_meses', 'promedios', 'graficar', 'historico', 'resultado', 'mejor_mes', 'peor_mes', 'campos_graficar', 'campo_graficar','datos_campo_graficar', 'ultimo_mes', 'fechas_seleccionar', 'campos_llenos','campos_vacios', 'campos_precargados', 'ultima_carga_excel', 'ultima_carga_indicador', 'bloqueo_llenado', 'activo_fecha_periodo', 'ya_llenado_periodo', 'adjunto' ));
+
+    return view('user.indicador_robusto', compact('indicador', 'info_meses', 'promedios', 'graficar', 'historico', 'resultado', 'mejor_mes', 'peor_mes', 'campos_graficar', 'campo_graficar','datos_campo_graficar', 'ultimo_mes', 'fechas_seleccionar', 'campos_llenos','campos_vacios', 'campos_precargados', 'ultima_carga_excel', 'ultima_carga_indicador', 'bloqueo_llenado', 'activo_fecha_periodo', 'ya_llenado_periodo', 'adjunto', 'pie_final_referencia' ));
 
 }
 
@@ -1111,6 +1149,11 @@ public function show_indicador_user(Request $request,  Indicador $indicador){
     $info_meses = IndicadorLleno::where('id_indicador', $indicador->id)->where('final', 'on')->whereBetween('fecha_periodo', [$inicio, $fin])->orderBy('fecha_periodo', 'desc')->get();
 
     $bloqueo_llenado = Configuracion::valor('bloqueo_llenado_indicadores', '0');
+
+    //el periodo manual esta por encima del bloqueo global de llenado
+    if ($this->periodoManualActivoParaUsuario() === '1') {
+        $bloqueo_llenado = '0';
+    }
 
     $periodo_llenado = Carbon::now(config('app.timezone'))->subMonth()->format('Y-m');
     $ya_llenado_periodo = IndicadorLleno::where('id_indicador', $indicador->id)
@@ -1823,7 +1866,7 @@ public function llenado_informacion_indicadores(Indicador $indicador, Request $r
     abort_unless($this->puedeVerIndicadorUsuario($indicador->id), 403);
 
     //fechas usadas para el llenado de indicadores del año ´pasado:
-    $fecha_periodo_manual = Configuracion::valor('fecha_periodo_manual', '0');
+    $fecha_periodo_manual = $this->periodoManualActivoParaUsuario();
 
     if ($fecha_periodo_manual === '1' && $request->filled('fecha_periodo')) {
         $fecha_periodo = Carbon::parse($request->fecha_periodo);
@@ -1836,7 +1879,7 @@ public function llenado_informacion_indicadores(Indicador $indicador, Request $r
 
     $bloqueo_llenado = Configuracion::valor('bloqueo_llenado_indicadores', '0');
 
-    if ($bloqueo_llenado === '1') {
+    if ($bloqueo_llenado === '1' && $this->periodoManualActivoParaUsuario() !== '1') {
         return back()->withErrors(['bloqueo_llenado' => 'El llenado de indicadores está bloqueado por el admin.']);
     }
 
@@ -3985,7 +4028,9 @@ else{
 //parece que no hace nda
 
 
-    return view('admin.analizando_indicador', compact('indicador', 'info_meses', 'promedios', 'graficar', 'historico', 'resultado', 'mejor_mes', 'peor_mes', 'campos_graficar', 'campo_graficar','datos_campo_graficar', 'ultimo_mes', 'fechas_seleccionar', 'campos_llenos', 'inicio', 'fin')); 
+    $pie_final_referencia = $this->datosPieFinalReferencia($indicador, $inicio, $fin);
+
+    return view('admin.analizando_indicador', compact('indicador', 'info_meses', 'promedios', 'graficar', 'historico', 'resultado', 'mejor_mes', 'peor_mes', 'campos_graficar', 'campo_graficar','datos_campo_graficar', 'ultimo_mes', 'fechas_seleccionar', 'campos_llenos', 'inicio', 'fin', 'pie_final_referencia')); 
 
 }
 
@@ -4393,7 +4438,9 @@ else{
     $indicadores = Indicador::all();
     $cruzados = IndicadorCruzado::with('indicadorHijo')->where('id_indicador_padre', $indicador->id)->get();
 
-    return view('admin.analizando_indicador', compact('indicador', 'info_meses', 'promedios', 'graficar', 'historico', 'resultado', 'mejor_mes', 'peor_mes', 'campos_graficar', 'campo_graficar', 'datos_campo_graficar', 'ultimo_mes', 'fechas_seleccionar', 'campos_llenos', 'indicadores', 'cruzados')); 
+    $pie_final_referencia = $this->datosPieFinalReferencia($indicador, $inicio, $fin);
+
+    return view('admin.analizando_indicador', compact('indicador', 'info_meses', 'promedios', 'graficar', 'historico', 'resultado', 'mejor_mes', 'peor_mes', 'campos_graficar', 'campo_graficar', 'datos_campo_graficar', 'ultimo_mes', 'fechas_seleccionar', 'campos_llenos', 'indicadores', 'cruzados', 'pie_final_referencia')); 
 
 }
 
@@ -4847,7 +4894,54 @@ public function indicadores_revision(){
 }
 
 
-private function puedeVerIndicadorUsuario(int $id_indicador): bool
+//Datos para la grafica de pie: campos con final on y referencia on,
+ //tomando el ultimo valor dentro del rango de fechas
+ private function datosPieFinalReferencia(Indicador $indicador, $inicio, $fin)
+ {
+     $colores = [];
+     foreach (CampoCalculado::where('id_indicador', $indicador->id)->whereNotNull('color')->pluck('color', 'nombre') as $nombre => $color) {
+         $colores[$nombre] = $color;
+     }
+     foreach (CampoVacio::where('id_indicador', $indicador->id)->whereNotNull('color')->pluck('color', 'nombre') as $nombre => $color) {
+         $colores[$nombre] = $color;
+     }
+
+     return IndicadorLleno::where('id_indicador', $indicador->id)
+         ->where(function ($q) {
+             $q->where('final', 'on')->orWhere('referencia', 'on');
+         })
+         ->whereBetween('fecha_periodo', [$inicio, $fin])
+         ->orderBy('fecha_periodo', 'asc')
+         ->get()
+         ->groupBy('nombre_campo')
+         ->map(function ($items) use ($colores) {
+             $ultimo = $items->last();
+             return [
+                 'nombre_campo' => $ultimo->nombre_campo,
+                 'valor' => (float) $ultimo->informacion_campo,
+                 'color' => $colores[$ultimo->nombre_campo] ?? null,
+             ];
+         })
+         ->values();
+ }
+
+
+ //El periodo manual de llenado aplica solo si el switch global esta encendido
+ //y el departamento del usuario esta en la lista permitida
+ private function periodoManualActivoParaUsuario(): string
+ {
+     if (Configuracion::valor('fecha_periodo_manual', '0') !== '1') {
+         return '0';
+     }
+
+     $lista = json_decode(Configuracion::valor('fecha_periodo_manual_departamentos', '[]'), true) ?? [];
+     $lista = array_map('intval', $lista);
+
+     return in_array((int) Auth::user()->id_departamento, $lista) ? '1' : '0';
+ }
+
+
+ private function puedeVerIndicadorUsuario(int $id_indicador): bool
 {
     $userDepto = (int) Auth::user()->id_departamento;
 

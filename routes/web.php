@@ -16,6 +16,7 @@ use App\Http\Controllers\indicadoresLlenosController;
 use App\Http\Controllers\informacionForaneaController;
 use App\Http\Controllers\evaluacionProveedorController;
 use App\Http\Controllers\CamposForaneosImportController;
+use App\Http\Controllers\publicacionController;
 use App\Http\Controllers\userController;
 use App\Http\Controllers\recordatorioController;
 use App\Models\CampoPrecargado;
@@ -29,6 +30,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [userController::class, 'index'])->name('login');
 Route::post('/login_user', [userController::class, 'login_user'])->name('login.user');
 Route::get('/perfil_usuario', [userController::class, 'perfil_user'])->name('perfil.usuario')->middleware('auth');
+Route::get('/perfil_usuario/publicaciones/feed', [userController::class, 'publicaciones_feed'])->name('perfil.usuario.publicaciones.feed')->middleware('auth');
 
 //Rutas del llenado de los indicadores
 Route::get('/perfil_usuario/indicador/{indicador}', [indicadorController::class, 'show_indicador_user'])->name('show.indicador.user')->middleware('auth');
@@ -68,6 +70,24 @@ Route::post('/perfil_usuario/agregar_evauacion/{user}', [userController::class, 
 
 Route::get('/perfil_usuario/evaluaciones_proveedores', [evaluacionProveedorController::class, 'evaluaciones_show_user'])->name('evaluaciones.show.user')->middleware('auth');
 // aqui van a estar las rutas para el fucking llenado de indicadores
+
+//Reevaluación de proveedores por formatos (usuario)
+Route::get('/perfil_usuario/mis_formatos_reevaluacion', [ReevaluacionProveedorController::class, 'mis_formatos'])->name('reevaluaciones.mis.formatos')->middleware('auth');
+Route::get('/perfil_usuario/mis_formatos_reevaluacion/llenar/{formato}', [ReevaluacionProveedorController::class, 'llenar_formato'])->name('reevaluaciones.llenar.formato')->middleware('auth');
+Route::post('/perfil_usuario/mis_formatos_reevaluacion/guardar/{formato}', [ReevaluacionProveedorController::class, 'guardar_reevaluacion'])->name('reevaluaciones.guardar')->middleware('auth');
+Route::get('/perfil_usuario/mis_formatos_reevaluacion/historial', [ReevaluacionProveedorController::class, 'historial_user'])->name('reevaluaciones.historial.user')->middleware('auth');
+Route::get('/perfil_usuario/mis_formatos_reevaluacion/detalle/{reevaluacion}', [ReevaluacionProveedorController::class, 'detalle_reevaluacion_user'])->name('reevaluaciones.detalle.user')->middleware('auth');
+Route::get('/perfil_usuario/mis_formatos_reevaluacion/area/{formato}/nueva', [ReevaluacionProveedorController::class, 'nueva_reevaluacion_area'])->name('reevaluaciones.area.nueva')->middleware('auth');
+Route::post('/perfil_usuario/mis_formatos_reevaluacion/area/{formato}/nueva', [ReevaluacionProveedorController::class, 'crear_folio_area'])->name('reevaluaciones.area.crear')->middleware('auth');
+Route::get('/perfil_usuario/mis_formatos_reevaluacion/area/{formato}/folio/{reevaluacion}', [ReevaluacionProveedorController::class, 'llenar_aporte_area'])->name('reevaluaciones.area.llenar')->middleware('auth');
+Route::post('/perfil_usuario/mis_formatos_reevaluacion/area/{formato}/folio/{reevaluacion}', [ReevaluacionProveedorController::class, 'guardar_aporte_area'])->name('reevaluaciones.area.guardar')->middleware('auth');
+Route::get('/perfil_usuario/mis_formatos_reevaluacion/estadisticas', [ReevaluacionProveedorController::class, 'estadisticas_reevaluaciones_user'])->name('reevaluaciones.estadisticas.user')->middleware('auth');
+
+//Estadísticas generales de reevaluación (usuario con acceso por departamento)
+Route::get('/perfil_usuario/estadisticas_reevaluacion/todas', [ReevaluacionProveedorController::class, 'estadisticas_reevaluaciones_todas'])->name('reevaluaciones.estadisticas.todas')->middleware('auth');
+Route::get('/perfil_usuario/estadisticas_reevaluacion/exportar/excel', [ReevaluacionProveedorController::class, 'export_excel_user'])->name('reevaluaciones.exportar.excel.user')->middleware('auth');
+Route::get('/perfil_usuario/estadisticas_reevaluacion/exportar/pdf', [ReevaluacionProveedorController::class, 'export_pdf_user'])->name('reevaluaciones.exportar.pdf.user')->middleware('auth');
+Route::get('/perfil_usuario/estadisticas_reevaluacion/detalle/{reevaluacion}', [ReevaluacionProveedorController::class, 'detalle_reevaluacion_todas'])->name('reevaluaciones.detalle.todas')->middleware('auth');
 
 
 
@@ -214,6 +234,11 @@ Route::get('/perfil_admin/proveedores', [proveedorController::class, 'proveedore
 Route::delete('/perfil_admin/proveedores/eliminar/{proveedor}', [proveedorController::class, 'proveedor_delete']  )->name('proveedor.delete')->middleware('auth:admin');
 Route::delete('/perfil_admin/proveedores/eliminar_todos', [proveedorController::class, 'proveedor_delete_all'])->name('proveedor.delete.all')->middleware('auth:admin');
 
+Route::patch('/perfil_admin/proveedores/{proveedor}', [proveedorController::class, 'proveedor_update'])->name('proveedor.update')->middleware('auth:admin');
+Route::post('/perfil_admin/proveedores/categorias', [proveedorController::class, 'categoria_store'])->name('categoria.store')->middleware('auth:admin');
+Route::patch('/perfil_admin/proveedores/categorias/{categoria}', [proveedorController::class, 'categoria_update'])->name('categoria.update')->middleware('auth:admin');
+Route::delete('/perfil_admin/proveedores/categorias/{categoria}', [proveedorController::class, 'categoria_destroy'])->name('categoria.delete')->middleware('auth:admin');
+
 
 Route::get('/perfil_admin/proveedores/detalle_evaluacion/{proveedor}', [evaluacionProveedorController::class, 'detalle_evaluacion_proveedor'])->name('detalle.evaluacion.proveedor')->middleware('auth:admin');
 
@@ -267,6 +292,27 @@ Route::get('/perfil_admin/recordatorios', [recordatorioController::class, 'index
 Route::post('/perfil_admin/recordatorios/agregar', [recordatorioController::class, 'store'])->name('recordatorio.store')->middleware('auth:admin');
 Route::patch('/perfil_admin/recordatorios/editar/{recordatorio}', [recordatorioController::class, 'update'])->name('recordatorio.update')->middleware('auth:admin');
 Route::delete('/perfil_admin/recordatorios/eliminar/{recordatorio}', [recordatorioController::class, 'delete'])->name('recordatorio.delete')->middleware('auth:admin');
+
+
+//Reevaluación de proveedores por formatos (admin)
+Route::get('/perfil_admin/formatos_reevaluacion', [ReevaluacionProveedorController::class, 'gestion_formatos_index'])->name('reevaluaciones.gestion.formatos')->middleware('auth:admin');
+Route::get('/perfil_admin/formatos_reevaluacion/editar/{formato}', [ReevaluacionProveedorController::class, 'gestion_formato_editar'])->name('reevaluaciones.editar.formato')->middleware('auth:admin');
+Route::patch('/perfil_admin/formatos_reevaluacion/editar/{formato}', [ReevaluacionProveedorController::class, 'gestion_formato_update'])->name('reevaluaciones.update.formato')->middleware('auth:admin');
+Route::post('/perfil_admin/formatos_reevaluacion/editar/{formato}/criterios', [ReevaluacionProveedorController::class, 'criterio_store'])->name('reevaluaciones.criterio.store')->middleware('auth:admin');
+Route::patch('/perfil_admin/formatos_reevaluacion/editar/{formato}/criterios/{criterio}', [ReevaluacionProveedorController::class, 'criterio_update'])->name('reevaluaciones.criterio.update')->middleware('auth:admin');
+Route::delete('/perfil_admin/formatos_reevaluacion/editar/{formato}/criterios/{criterio}', [ReevaluacionProveedorController::class, 'criterio_destroy'])->name('reevaluaciones.criterio.destroy')->middleware('auth:admin');
+Route::post('/perfil_admin/formatos_reevaluacion/editar/{formato}/criterios/{criterio}/opciones', [ReevaluacionProveedorController::class, 'opcion_store'])->name('reevaluaciones.opcion.store')->middleware('auth:admin');
+Route::patch('/perfil_admin/formatos_reevaluacion/editar/{formato}/criterios/{criterio}/opciones/{opcion}', [ReevaluacionProveedorController::class, 'opcion_update'])->name('reevaluaciones.opcion.update')->middleware('auth:admin');
+Route::delete('/perfil_admin/formatos_reevaluacion/editar/{formato}/criterios/{criterio}/opciones/{opcion}', [ReevaluacionProveedorController::class, 'opcion_destroy'])->name('reevaluaciones.opcion.destroy')->middleware('auth:admin');
+Route::get('/perfil_admin/formatos_reevaluacion/asignacion', [ReevaluacionProveedorController::class, 'asignacion_formatos_index'])->name('reevaluaciones.asignacion.formatos')->middleware('auth:admin');
+Route::get('/perfil_admin/formatos_reevaluacion/asignacion/datos', [ReevaluacionProveedorController::class, 'asignacion_formatos_datos'])->name('reevaluaciones.asignacion.datos')->middleware('auth:admin');
+Route::post('/perfil_admin/formatos_reevaluacion/asignacion/guardar', [ReevaluacionProveedorController::class, 'asignacion_formatos_sync'])->name('reevaluaciones.sync.asignacion')->middleware('auth:admin');
+Route::delete('/perfil_admin/formatos_reevaluacion/asignacion/{asignacion}', [ReevaluacionProveedorController::class, 'asignacion_formato_destroy'])->name('reevaluaciones.destroy.asignacion')->middleware('auth:admin');
+Route::get('/perfil_admin/formatos_reevaluacion/estadisticas', [ReevaluacionProveedorController::class, 'estadisticas_reevaluaciones'])->name('reevaluaciones.estadisticas')->middleware('auth:admin');
+Route::get('/perfil_admin/formatos_reevaluacion/detalle/{reevaluacion}', [ReevaluacionProveedorController::class, 'detalle_reevaluacion_admin'])->name('reevaluaciones.detalle.admin')->middleware('auth:admin');
+Route::get('/perfil_admin/formatos_reevaluacion/exportar/excel', [ReevaluacionProveedorController::class, 'export_excel'])->name('reevaluaciones.exportar.excel')->middleware('auth:admin');
+Route::get('/perfil_admin/formatos_reevaluacion/exportar/pdf', [ReevaluacionProveedorController::class, 'export_pdf'])->name('reevaluaciones.exportar.pdf')->middleware('auth:admin');
+Route::get('/perfil_admin/formatos_reevaluacion/vista_previa/{formato}', [ReevaluacionProveedorController::class, 'vista_previa_formato'])->name('reevaluaciones.vista.previa')->middleware('auth:admin');
 
 
 
@@ -357,14 +403,21 @@ Route::post('/perfil_cliente', [userController::class, 'cerrar_session_cliente']
 //Ruta para el eliminado de la info del indicador
 Route::delete('perfil_usuario/indicador/eliminar_info/{id}', [indicadorController::class, 'borrar_info_indicador'])->name('borrar.info.indicador')->middleware('auth');
 
-//Ruta para el eliminado de la info del indicador (vista robusta, requiere credenciales de admin)
-Route::delete('perfil_usuario/indicador_robusto/eliminar_info_admin/{id}', [indicadorController::class, 'borrar_info_indicador_admin'])->name('borrar.info.indicador.admin')->middleware('auth');
+//Publicaciones
+Route::get('/perfil_admin/publicaciones', [publicacionController::class, 'index'])->name('publicaciones.index')->middleware('auth:admin');
+Route::get('/perfil_admin/publicaciones/crear', [publicacionController::class, 'create'])->name('publicaciones.create')->middleware('auth:admin');
+Route::post('/perfil_admin/publicaciones', [publicacionController::class, 'store'])->name('publicaciones.store')->middleware('auth:admin');
+Route::get('/perfil_admin/publicaciones/{publicacion}/editar', [publicacionController::class, 'edit'])->name('publicaciones.edit')->middleware('auth:admin');
+Route::put('/perfil_admin/publicaciones/{publicacion}', [publicacionController::class, 'update'])->name('publicaciones.update')->middleware('auth:admin');
+Route::delete('/perfil_admin/publicaciones/{publicacion}', [publicacionController::class, 'destroy'])->name('publicaciones.destroy')->middleware('auth:admin');
+Route::delete('/perfil_admin/publicaciones/archivo/{archivo}', [publicacionController::class, 'destroyArchivo'])->name('publicaciones.archivo.destroy')->middleware('auth:admin');
 
 
 //Ruta para mostrar la visualizacion de las encuestas
 Route::get('perfil_usuario/encuestas_clientes_user', [encuestaController::class, 'ver_encuestas_user'])->name('ver.encuestas.user')->middleware('auth');
 Route::get('perfil_usuario/encuestas_clientes_user/contestar_encuesta/{encuesta}', [encuestaController::class, 'encuesta_contestar_user'])->name('encuesta.contestar.user')->middleware('auth');
 Route::post('perfil_usuario/encuestas_clientes_user/contestando/{encuesta}', [clienteController::class, 'contestando_encuesta_user'] )->name('contestando.encuesta.user')->middleware('auth');
+Route::post('perfil_usuario/encuestas_clientes_user/agregar_cliente', [clienteController::class, 'agregar_cliente_user'])->name('agregar.cliente.user')->middleware('auth');
 
 
 

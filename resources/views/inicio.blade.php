@@ -33,7 +33,6 @@
                         <i class="fa fa-users"></i>
                         Inicio de sesión usuarios
                     </h3>
-
                 </div>
 
                 <form action="{{route('login.user')}}" method="POST">
@@ -59,10 +58,8 @@
                                 Ingresar
                             </button>
                         </div>
-
                     </div>
                 </form>
-
             </div>
         </div>
     </div>

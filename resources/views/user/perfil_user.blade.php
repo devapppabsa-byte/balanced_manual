@@ -167,223 +167,96 @@
 </div>
 
 
-<div class="container-fluid py-2"><div class="row">
-    </div>
+</div>
+
+
+<div class="container-fluid py-3">
     <div class="row justify-content-center">
-        <div class="col-12 col-sm-12 col-md-11 col-lg-7  shadow   bg-white py-4" >
+        <div class="col-12 col-md-10 col-lg-7 col-xl-6">
 
-        <ul class="nav nav-tabs nav-justified mb-4" role="tablist">
-          <li class="nav-item">
-            <a class="nav-link active" data-mdb-tab-init href="#tab-barras" role="tab">
-              <i class="fa-solid fa-chart-column me-2"></i>Barras
-            </a>
-          </li>
-          {{-- <li class="nav-item">
-            <a class="nav-link" data-mdb-tab-init href="#tab-linea" role="tab">
-              <i class="fa-solid fa-chart-line me-2"></i>Línea
-            </a>
-          </li> --}}
-          <li class="nav-item">
-            <a class="nav-link" data-mdb-tab-init href="#tab-pie" role="tab">
-              <i class="fa-solid fa-chart-pie me-2"></i>Pie
-            </a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" data-mdb-tab-init href="#tab-donut" role="tab">
-              <i class="fa-solid fa-chart-donut me-2"></i>Donut
-            </a>
-          </li>
-        </ul>
-
-        <!-- Tabs content -->
-        <div class="tab-content">
-
-          <div class="tab-pane fade show active" id="tab-barras">
-            <div style="position: relative; height: 300px;">
-              <canvas id="chartBar"></canvas>
+            <div class="mb-3">
+                <h5 class="fw-bold mb-0"><i class="fa-solid fa-newspaper text-primary me-2"></i>Publicaciones</h5>
+                <small class="text-muted">Lo más reciente aparece primero</small>
             </div>
-          </div>
 
-          <div class="tab-pane fade" id="tab-linea">
-            <div style="position: relative; height: 300px;">
-              <canvas id="chartLine"></canvas>
+            <div id="feed-publicaciones">
+                @forelse($publicaciones as $publicacion)
+                    @include('user.partials.publicacion_card', ['publicacion' => $publicacion])
+                @empty
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-body text-center py-5">
+                            <i class="fa-solid fa-newspaper text-muted mb-3" style="font-size: 3rem; opacity: 0.3;"></i>
+                            <h6 class="text-muted mb-0">Aún no hay publicaciones</h6>
+                        </div>
+                    </div>
+                @endforelse
             </div>
-          </div>
 
-          <div class="tab-pane fade" id="tab-pie" >
-            <div style="position: relative; height: 300px;">
-              <canvas id="chartPie"></canvas>
+            <div id="feed-loader" class="text-center py-4" style="display: none;">
+                <div class="spinner-border text-primary" role="status"></div>
             </div>
-          </div>
 
-          <div class="tab-pane fade" id="tab-donut">
-            <div style="position: relative; height: 300px;">
-              <canvas id="chartDonut"></canvas>
-            </div>
-          </div>
-
-        </div>
-      </div>
+            <div id="feed-sentinel"></div>
 
         </div>
     </div>
 </div>
 
-
-
-
+<style>
+    .publicacion-cuerpo img { max-width: 100%; height: auto; border-radius: 12px; }
+    .publicacion-cuerpo p { margin-bottom: 0.75rem; }
+    .publicacion-cuerpo h1, .publicacion-cuerpo h2, .publicacion-cuerpo h3 { margin-top: 1rem; margin-bottom: 0.5rem; }
+</style>
 
 
 @endsection
 
 
-
 @section('scripts')
 
 <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const sentinel = document.getElementById('feed-sentinel');
+        const feed = document.getElementById('feed-publicaciones');
+        const loader = document.getElementById('feed-loader');
+        let page = 2;
+        let loading = false;
+        let hasMore = @json($publicaciones->hasMorePages());
 
-    const cumplimientoData = @json($cumplimiento_general);
+        if (!hasMore || !sentinel) {
+            return;
+        }
 
-    const labels = cumplimientoData.map(item => {
-        const [year, month] = item.mes.split('-');
+        const observer = new IntersectionObserver(function(entries) {
+            if (entries[0].isIntersecting && !loading && hasMore) {
+                loading = true;
+                loader.style.display = 'block';
 
-        // month - 1 porque JS empieza en 0
-        const fecha = new Date(Number(year), Number(month) - 2, 1);
+                fetch("{{ route('perfil.usuario.publicaciones.feed') }}?page=" + page, {
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.html) {
+                        feed.insertAdjacentHTML('beforeend', data.html);
+                    }
+                    if (data.next_page) {
+                        page = data.next_page + 1;
+                        hasMore = true;
+                    } else {
+                        hasMore = false;
+                        observer.disconnect();
+                    }
+                })
+                .finally(() => {
+                    loading = false;
+                    loader.style.display = 'none';
+                });
+            }
+        }, { rootMargin: '250px' });
 
-        const formatted = new Intl.DateTimeFormat('es-MX', {
-            month: 'long',
-            year: 'numeric'
-        }).format(fecha);
-
-        return formatted.charAt(0).toUpperCase() + formatted.slice(1);
+        observer.observe(sentinel);
     });
-
-    const dataValues = cumplimientoData.map(item => item.total);
-
-
-</script>
-
-
-
-<script>
-document.addEventListener('DOMContentLoaded', () => {
-
-  // BARRAS
-  new Chart(document.getElementById('chartBar'), {
-    type: 'bar',
-    data: {
-      labels,
-      datasets: [{
-        label: 'Promedio de Resultados',
-        data: dataValues,
-        backgroundColor: '#e8e8e8'
-      }]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      scales: {
-        y: { beginAtZero: true, max: 100 }
-      }
-    }
-  });
-
-
-
-  // LINEA
-new Chart(document.getElementById('chartLine'), {
-  type: 'line',
-  data: {
-    labels: labels,
-    datasets: [{
-      label: 'Tendencia',
-      data: dataValues,
-      borderColor: '#e8e8e8',
-      fill: false,
-      tension: 0.3
-    }]
-  },
-  options: {
-    responsive: true,
-    maintainAspectRatio: false,
-    scales: {
-      y: {
-        min: 0,
-        max: 100,
-        ticks: {
-          stepSize: 10
-        }
-      }
-    },
-    plugins: {
-      legend: {
-        position: 'bottom'
-      }
-    }
-  }
-});
-
-
-
-
-
-  // PIE
-  new Chart(document.getElementById('chartPie'), {
-    type: 'pie',
-    data: {
-      labels,
-      datasets: [{
-        data: dataValues,
-        backgroundColor: [
-        '#c9c9c9', // primary dark
-        '#e8e8e8', // primary
-        '#f2eded', // primary light
-        '#a8a5a5'  // primary softer
-        ]
-
-
-      }]
-    },
-    options:{
-        responsive:true,
-        maintainAspectRatio: false,
-        plugins: {
-            legend: {
-                position: 'bottom'
-            }
-        }
-    }
-  });
-
-
-
-  // DONUT
-  new Chart(document.getElementById('chartDonut'), {
-    type: 'doughnut',
-    data: {
-      labels,
-      datasets: [{
-        data: dataValues,
-      backgroundColor: [
-              '#c9c9c9', // primary dark
-              '#e8e8e8', // primary
-              '#f2eded', // primary light
-              '#a8a5a5'  // primary softer
-              ]
-      }]
-    },
-    options:{
-        responsive:true,
-        maintainAspectRatio: false,
-        plugins: {
-            legend: {
-                position: 'bottom'
-            }
-        }
-    }
-  });
-
-});
 </script>
 
 @endsection

@@ -495,83 +495,6 @@
                 </div>
             </div>
 
-            <!-- Resultados Card -->
-            <div class="row mt-4">
-                <div class="col-12">
-                    <div class="card border-0 shadow-sm">
-                        <div class="card-header bg-white border-bottom py-3">
-                            <h5 class="mb-0 fw-bold">
-                                <i class="fa-solid fa-medal text-primary me-2"></i>
-                                Resultados de la Encuesta
-                            </h5>
-                        </div>
-                        <div class="card-body">
-                            <div class="row g-4 justify-content-center">
-                                <div class="col-12 col-md-4">
-                                    <div class="text-center p-4 bg-light rounded">
-                                        <div class="mb-2">
-                                            <i class="fa-solid fa-trophy text-warning" style="font-size: 2rem;"></i>
-                                        </div>
-                                        <h6 class="text-muted fw-semibold mb-2">Puntuación Máxima</h6>
-                                        @if ($numero_preguntas_cuantificables != 0)
-                                            <h3 class="fw-bold text-primary mb-0">
-                                                {{$numero_preguntas_cuantificables * 10}}
-                                            </h3>
-                                        @else
-                                            <small class="text-muted">
-                                                <i class="fa-solid fa-exclamation-circle me-1"></i>
-                                                Sin respuestas
-                                            </small>
-                                        @endif
-                                    </div>
-                                </div>
-                                
-                                <div class="col-12 col-md-4">
-                                    <div class="text-center p-4 bg-light rounded">
-                                        <div class="mb-2">
-                                            <i class="fa-solid fa-star text-success" style="font-size: 2rem;"></i>
-                                        </div>
-                                        <h6 class="text-muted fw-semibold mb-2">Puntuación Obtenida</h6>
-                                        @if ($total_obtenido !== null && $total_obtenido > 0)
-                                            <h3 class="fw-bold text-success mb-0">
-                                                {{$total_obtenido}}
-                                            </h3>
-                                        @else
-                                            <small class="text-muted">
-                                                <i class="fa-solid fa-exclamation-circle me-1"></i>
-                                                Sin respuestas
-                                            </small>
-                                        @endif
-                                    </div>
-                                </div>
-
-                                <div class="col-12 col-md-4">
-                                    <div class="text-center p-4 bg-light rounded">
-                                        <div class="mb-2">
-                                            <i class="fa-solid fa-percent text-info" style="font-size: 2rem;"></i>
-                                        </div>
-                                        <h6 class="text-muted fw-semibold mb-2">% Cumplimiento</h6>
-                                        @if ($total_obtenido !== null && $total_obtenido > 0 && $numero_preguntas_cuantificables > 0)
-                                            @php
-                                                $porcentaje = round((($total_obtenido) / ($numero_preguntas_cuantificables * 10)) * 100, 2);
-                                                $esCumplido = $porcentaje >= ($encuesta->meta_minima ?? 0);
-                                            @endphp
-                                            <h3 class="fw-bold {{ $esCumplido ? 'text-success' : 'text-danger' }} mb-0">
-                                                {{ $porcentaje }}%
-                                            </h3>
-                                        @else
-                                            <small class="text-muted">
-                                                <i class="fa-solid fa-exclamation-circle me-1"></i>
-                                                Sin respuestas
-                                            </small>
-                                        @endif
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
         </div>
     </div>
 </div>
@@ -643,6 +566,95 @@
 
 
 
+<style>
+    #grafico .modal-dialog.modal-fullscreen {
+        height: 100%;
+    }
+
+    #grafico .modal-dialog.modal-fullscreen .modal-content {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+    }
+
+    #grafico .modal-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    #grafico .modal-body > .col-12 {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        min-height: 0;
+    }
+
+    #grafico #semestresContent.tab-content {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        min-height: 0;
+    }
+
+    #grafico .tab-pane.show.active {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        min-height: 0;
+    }
+
+    #grafico .tab-pane.show.active .tab-content {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        min-height: 0;
+    }
+
+    #grafico .contenedor-barras,
+    #grafico .contenedor-linea {
+        flex: 1;
+        min-height: calc(100vh - 280px);
+        overflow-y: auto;
+    }
+
+    #grafico #semestresTabs .nav-link,
+    #grafico [id^="ex1-"] .nav-link {
+        padding: .3rem .5rem;
+        font-size: .8rem;
+    }
+
+    #grafico #semestresTabs,
+    #grafico [id^="ex1-"] {
+        margin-bottom: .5rem !important;
+    }
+
+    #grafico #semestresTabs .nav-link i,
+    #grafico [id^="ex1-"] .nav-link i {
+        font-size: .75rem;
+    }
+
+    #grafico .indicadores-semestre {
+        gap: .5rem !important;
+        margin-bottom: .5rem !important;
+    }
+
+    #grafico .indicadores-semestre > div {
+        padding: .25rem .6rem !important;
+    }
+
+    #grafico .indicadores-semestre small {
+        font-size: .7rem;
+    }
+
+    #grafico .indicadores-semestre strong,
+    #grafico .indicadores-semestre strong .fa-users {
+        font-size: 1rem !important;
+    }
+</style>
+
 <div class="modal fade" id="grafico" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true" data-mdb-backdrop="static">
   <div class="modal-dialog modal-fullscreen">
     <div class="modal-content">
@@ -655,13 +667,13 @@
                 <!-- Tabs de semestre -->
                 <ul class="nav nav-pills nav-justified mb-3" id="semestresTabs" role="tablist">
                     <li class="nav-item" role="presentation">
-                        <a data-mdb-tab-init class="nav-link fw-bold active" id="sem1-tab" href="#sem1-pane" role="tab" aria-controls="sem1-pane" aria-selected="true">
+                        <a data-mdb-tab-init class="nav-link fw-bold {{ ($total_s1 > 0 || $total_s2 == 0) ? 'active' : '' }}" id="sem1-tab" href="#sem1-pane" role="tab" aria-controls="sem1-pane" aria-selected="{{ ($total_s1 > 0 || $total_s2 == 0) ? 'true' : 'false' }}">
                             <i class="fa-solid fa-calendar me-2"></i>
                             Enero - Junio
                         </a>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <a data-mdb-tab-init class="nav-link fw-bold" id="sem2-tab" href="#sem2-pane" role="tab" aria-controls="sem2-pane" aria-selected="false">
+                        <a data-mdb-tab-init class="nav-link fw-bold {{ ($total_s2 > 0 && $total_s1 == 0) ? 'active' : '' }}" id="sem2-tab" href="#sem2-pane" role="tab" aria-controls="sem2-pane" aria-selected="{{ ($total_s2 > 0 && $total_s1 == 0) ? 'true' : 'false' }}">
                             <i class="fa-solid fa-calendar me-2"></i>
                             Julio - Diciembre
                         </a>
@@ -670,9 +682,23 @@
                 <!-- Tabs de semestre -->
 
                 <!-- Tabs content de semestre -->
-                <div class="tab-content" id="semestresContent">
-                    <div class="tab-pane fade show active" id="sem1-pane" role="tabpanel" aria-labelledby="sem1-tab">
+                <div class="tab-content" id="semestresContent" data-semestre-activo="{{ ($total_s1 > 0 || $total_s2 == 0) ? 'S1' : 'S2' }}">
+                    <div class="tab-pane fade {{ ($total_s1 > 0 || $total_s2 == 0) ? 'show active' : '' }}" id="sem1-pane" role="tabpanel" aria-labelledby="sem1-tab">
                         @if($total_s1 > 0)
+                        <div class="d-flex flex-wrap gap-3 mb-2 indicadores-semestre">
+                            <div class="border rounded px-3 py-2 bg-light">
+                                <small class="text-muted d-block">Promedio general</small>
+                                <strong class="fs-5">{{ $promedio_s1 }} pts ({{ $pct_s1 }}%)</strong>
+                            </div>
+                            <div class="border rounded px-3 py-2 bg-light">
+                                <small class="text-muted d-block">Clientes evaluados</small>
+                                <strong class="fs-5"><i class="fa-solid fa-users me-1"></i>{{ $clientes_s1 }}</strong>
+                            </div>
+                            <div class="border rounded px-3 py-2 bg-light">
+                                <small class="text-muted d-block">Preguntas cuantificables</small>
+                                <strong class="fs-5">{{ $preguntas->where('cuantificable', 1)->count() }}</strong>
+                            </div>
+                        </div>
                         <ul class="nav nav-tabs nav-justified mb-3" id="ex1-s1" role="tablist">
                             <li class="nav-item" role="presentation">
                                 <a data-mdb-tab-init class="nav-link fw-bold h-4 text-dark active" id="ex3-tab-1-s1" href="#ex3-tabs-1-s1" role="tab" aria-controls="ex3-tabs-1-s1" aria-selected="true">
@@ -686,22 +712,17 @@
                                     Grafico de Linea
                                 </a>
                             </li>
-                            <li class="nav-item" role="presentation">
-                                <a data-mdb-tab-init class="nav-link fw-bold h-4 text-dark" id="ex3-tab-3-s1" href="#ex3-tabs-3-s1" role="tab" aria-controls="ex3-tabs-3-s1" aria-selected="false">
-                                    <i class="fa fa-circle"></i>
-                                    Grafico de Pie
-                                </a>
-                            </li>
                         </ul>
                         <div class="tab-content" id="ex2-content-s1">
                             <div class="tab-pane show active" id="ex3-tabs-1-s1" role="tabpanel" aria-labelledby="ex3-tab-1-s1">
-                                <canvas id="chartBarrasS1"></canvas>
+<div class="contenedor-barras" style="overflow-y:auto;">
+                                <div style="position:relative;height:340px;"><canvas id="chartBarrasS1"></canvas></div>
+                            </div>
                             </div>
                             <div class="tab-pane p-5" id="ex3-tabs-2-s1" role="tabpanel" aria-labelledby="ex3-tab-2-s1">
-                                <canvas id="chartLineaS1"></canvas>
-                            </div>
-                            <div class="tab-pane" id="ex3-tabs-3-s1" role="tabpanel" aria-labelledby="ex3-tab-3-s1">
-                                <canvas id="chartPieS1"></canvas>
+                                <div class="contenedor-linea" style="overflow-y:auto;">
+                                    <div style="position:relative;height:340px;"><canvas id="chartLineaS1"></canvas></div>
+                                </div>
                             </div>
                         </div>
                         @else
@@ -711,8 +732,22 @@
                             </div>
                         @endif
                     </div>
-                    <div class="tab-pane fade" id="sem2-pane" role="tabpanel" aria-labelledby="sem2-tab">
+                    <div class="tab-pane fade {{ ($total_s2 > 0 && $total_s1 == 0) ? 'show active' : '' }}" id="sem2-pane" role="tabpanel" aria-labelledby="sem2-tab">
                         @if($total_s2 > 0)
+                        <div class="d-flex flex-wrap gap-3 mb-2 indicadores-semestre">
+                            <div class="border rounded px-3 py-2 bg-light">
+                                <small class="text-muted d-block">Promedio general</small>
+                                <strong class="fs-5">{{ $promedio_s2 }} pts ({{ $pct_s2 }}%)</strong>
+                            </div>
+                            <div class="border rounded px-3 py-2 bg-light">
+                                <small class="text-muted d-block">Clientes evaluados</small>
+                                <strong class="fs-5"><i class="fa-solid fa-users me-1"></i>{{ $clientes_s2 }}</strong>
+                            </div>
+                            <div class="border rounded px-3 py-2 bg-light">
+                                <small class="text-muted d-block">Preguntas cuantificables</small>
+                                <strong class="fs-5">{{ $preguntas->where('cuantificable', 1)->count() }}</strong>
+                            </div>
+                        </div>
                         <ul class="nav nav-tabs nav-justified mb-3" id="ex1-s2" role="tablist">
                             <li class="nav-item" role="presentation">
                                 <a data-mdb-tab-init class="nav-link fw-bold h-4 text-dark active" id="ex3-tab-1-s2" href="#ex3-tabs-1-s2" role="tab" aria-controls="ex3-tabs-1-s2" aria-selected="true">
@@ -726,22 +761,17 @@
                                     Grafico de Linea
                                 </a>
                             </li>
-                            <li class="nav-item" role="presentation">
-                                <a data-mdb-tab-init class="nav-link fw-bold h-4 text-dark" id="ex3-tab-3-s2" href="#ex3-tabs-3-s2" role="tab" aria-controls="ex3-tabs-3-s2" aria-selected="false">
-                                    <i class="fa fa-circle"></i>
-                                    Grafico de Pie
-                                </a>
-                            </li>
                         </ul>
                         <div class="tab-content" id="ex2-content-s2">
                             <div class="tab-pane show active" id="ex3-tabs-1-s2" role="tabpanel" aria-labelledby="ex3-tab-1-s2">
-                                <canvas id="chartBarrasS2"></canvas>
+<div class="contenedor-barras" style="overflow-y:auto;">
+                                <div style="position:relative;height:340px;"><canvas id="chartBarrasS2"></canvas></div>
+                            </div>
                             </div>
                             <div class="tab-pane p-5" id="ex3-tabs-2-s2" role="tabpanel" aria-labelledby="ex3-tab-2-s2">
-                                <canvas id="chartLineaS2"></canvas>
-                            </div>
-                            <div class="tab-pane" id="ex3-tabs-3-s2" role="tabpanel" aria-labelledby="ex3-tab-3-s2">
-                                <canvas id="chartPieS2"></canvas>
+                                <div class="contenedor-linea" style="overflow-y:auto;">
+                                    <div style="position:relative;height:340px;"><canvas id="chartLineaS2"></canvas></div>
+                                </div>
                             </div>
                         </div>
                         @else
@@ -875,16 +905,82 @@ const datosSemestres = [
     {
         etiquetas: @json($labels_s1),
         valores: @json($valores_s1),
+        urls: @json($urls_s1),
         sufijo: 'S1'
     },
     {
         etiquetas: @json($labels_s2),
         valores: @json($valores_s2),
+        urls: @json($urls_s2),
         sufijo: 'S2'
     }
 ];
 
 const chartsInstances = {};
+
+const pluginEtiquetasBarras = {
+    id: 'etiquetasBarras',
+    afterDatasetsDraw(grafico) {
+        const { ctx, chartArea } = grafico;
+        const escalaX = grafico.scales.x;
+        const escalaY = grafico.scales.y;
+        const dataset = grafico.data.datasets[0];
+        if (!dataset || !escalaX || !escalaY || !chartArea) return;
+
+        ctx.save();
+        ctx.font = 'bold 11px Roboto, sans-serif';
+        ctx.textBaseline = 'middle';
+
+        dataset.data.forEach((valor, i) => {
+            if (valor === undefined || valor === null) return;
+
+            const xFin = escalaX.getPixelForValue(valor);
+            const yCentro = escalaY.getPixelForValue(i);
+            const texto = (Math.round(valor * 100) / 100) + '%';
+
+            if (xFin + ctx.measureText(texto).width < chartArea.right - 4) {
+                ctx.fillStyle = '#2c3e50';
+                ctx.textAlign = 'left';
+                ctx.fillText(texto, xFin + 6, yCentro);
+            } else {
+                ctx.fillStyle = '#ffffff';
+                ctx.textAlign = 'right';
+                ctx.fillText(texto, xFin - 6, yCentro);
+            }
+        });
+
+        ctx.restore();
+    }
+};
+
+const pluginBadgesLinea = {
+    id: 'badgesLinea',
+    afterDatasetsDraw(grafico) {
+        const { ctx } = grafico;
+        const escalaX = grafico.scales.x;
+        const escalaY = grafico.scales.y;
+        const dataset = grafico.data.datasets[0];
+        if (!dataset || !escalaX || !escalaY) return;
+
+        ctx.save();
+        ctx.font = 'bold 9px Roboto, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        dataset.data.forEach((valor, i) => {
+            if (valor === undefined || valor === null) return;
+
+            const x = escalaX.getPixelForValue(valor);
+            const y = escalaY.getPixelForValue(i);
+            const texto = (Math.round(valor * 100) / 100) + '%';
+
+            ctx.fillStyle = '#000000';
+            ctx.fillText(texto, x, y);
+        });
+
+        ctx.restore();
+    }
+};
 
 function destruirSiExiste(canvasId) {
     if (chartsInstances[canvasId]) {
@@ -893,43 +989,73 @@ function destruirSiExiste(canvasId) {
     }
 }
 
-function crearBarrasSemestre(etiquetas, valores, sufijo) {
+function crearBarrasSemestre(etiquetas, valores, sufijo, urls) {
     const canvas = document.getElementById('chartBarras' + sufijo);
     if (!canvas) return;
 
     const canvasId = 'chartBarras' + sufijo;
     destruirSiExiste(canvasId);
 
-    const colores = valores.map(v =>
-        v < minimo ? '#e74c3c' : '#2ecc71'
+    const valoresPorcentaje = valores.map(v => v * 10);
+
+    const colores = valoresPorcentaje.map(v =>
+        v < minimo * 10 ? '#e74c3c' : '#2ecc71'
     );
+
+    const contenedorScroll = canvas.closest('.contenedor-barras');
+    const altoVisible = (contenedorScroll && contenedorScroll.clientHeight > 0) ? contenedorScroll.clientHeight : 340;
+    canvas.parentElement.style.height = Math.max(altoVisible, etiquetas.length * 44) + 'px';
 
     chartsInstances[canvasId] = new Chart(canvas.getContext('2d'), {
     type: 'bar',
+    plugins: [ pluginEtiquetasBarras ],
     data: {
         labels: etiquetas,
         datasets: [{
-            label: 'Puntuación promedio por cliente',
-            data: valores,
+            label: 'Puntuación promedio por cliente (%)',
+            data: valoresPorcentaje,
             backgroundColor: colores,
             borderColor: '#2c3e50',
-            borderWidth: 1
+            borderWidth: 1,
+            barPercentage: 0.6,
+            categoryPercentage: 0.7
         }]
     },
     options: {
+        indexAxis: 'y',
         responsive: true,
+        maintainAspectRatio: false,
         plugins: {
             title: {
                 display: true,
-                text: 'Resultados de la encuesta por cliente'
+                text: 'Resultados de la encuesta por cliente (%)'
             }
         },
+        onClick: (evt, els) => {
+            if (!els.length || !urls) return;
+            const url = urls[els[0].index];
+            if (!url) return;
+            if (evt.native && (evt.native.ctrlKey || evt.native.metaKey)) { window.open(url, '_blank'); return; }
+            window.location.href = url;
+        },
+        onHover: (evt, els) => {
+            if (evt.native) evt.native.target.style.cursor = els.length ? 'pointer' : 'default';
+        },
         scales: {
-            y: {
+            x: {
                 beginAtZero: true,
-                max: 10,
+                max: 100,
                 ticks: {
-                    stepSize: 1
+                    stepSize: 10,
+                    callback: value => value + '%'
+                }
+            },
+            y: {
+                ticks: {
+                    autoSkip: false,
+                    font: {
+                        size: 11
+                    }
                 }
             }
         }
@@ -937,7 +1063,7 @@ function crearBarrasSemestre(etiquetas, valores, sufijo) {
     });
 }
 
-function crearLineaSemestre(etiquetas, valores, sufijo) {
+function crearLineaSemestre(etiquetas, valores, sufijo, urls) {
     const canvas = document.getElementById('chartLinea' + sufijo);
     if (!canvas) return;
 
@@ -950,8 +1076,13 @@ function crearLineaSemestre(etiquetas, valores, sufijo) {
         v < minimo * 10 ? '#e74c3c' : '#2ecc71'
     );
 
+    const contenedorScroll = canvas.closest('.contenedor-linea');
+    const altoVisible = (contenedorScroll && contenedorScroll.clientHeight > 0) ? contenedorScroll.clientHeight : 340;
+    canvas.parentElement.style.height = Math.max(altoVisible, etiquetas.length * 44) + 'px';
+
     chartsInstances[canvasId] = new Chart(canvas.getContext('2d'), {
         type: 'line',
+        plugins: [ pluginBadgesLinea ],
         data: {
             labels: etiquetas,
             datasets: [{
@@ -963,94 +1094,144 @@ function crearLineaSemestre(etiquetas, valores, sufijo) {
                 tension: 0.3,
                 pointBackgroundColor: coloresPuntos,
                 pointBorderColor: '#2c3e50',
-                pointRadius: 6,
-                pointHoverRadius: 8
+                pointRadius: 12,
+                pointHoverRadius: 14
             }]
         },
         options: {
+            indexAxis: 'y',
             responsive: true,
+            maintainAspectRatio: false,
+            layout: {
+                padding: {
+                    right: 20,
+                    top: 8
+                }
+            },
             scales: {
-                y: {
+                x: {
                     beginAtZero: true,
                     max: 100,
                     ticks: {
                         callback: value => value + '%'
                     }
-                }
-            }
-        }
-    });
-}
-
-function crearPieSemestre(etiquetas, valores, sufijo) {
-    const canvas = document.getElementById('chartPie' + sufijo);
-    if (!canvas) return;
-
-    const canvasId = 'chartPie' + sufijo;
-    destruirSiExiste(canvasId);
-
-    const paleta = [
-        '#3498db', '#2ecc71', '#e74c3c', '#f1c40f',
-        '#9b59b6', '#1abc9c', '#e67e22', '#34495e'
-    ];
-    const coloresPie = etiquetas.map((_, i) => paleta[i % paleta.length]);
-
-    chartsInstances[canvasId] = new Chart(canvas.getContext('2d'), {
-        type: 'pie',
-        data: {
-            labels: etiquetas,
-            datasets: [{
-                label: 'Puntuación por cliente',
-                data: valores,
-                backgroundColor: coloresPie,
-                borderColor: '#ffffff',
-                borderWidth: 2
-            }]
-        },
-        options: {
-            responsive: true,
-            plugins: {
-                title: {
-                    display: true,
-                    text: 'Distribución de puntuación por cliente'
                 },
-                tooltip: {
-                    callbacks: {
-                        label: function(context) {
-                            const total = context.dataset.data.reduce((a, b) => a + b, 0);
-                            const valor = context.parsed;
-                            const porcentaje = ((valor / total) * 100).toFixed(1);
-                            return `${context.label}: ${valor} (${porcentaje}%)`;
+                y: {
+                    ticks: {
+                        autoSkip: false,
+                        font: {
+                            size: 11
                         }
                     }
                 }
+            },
+            onClick: (evt, els) => {
+                if (!els.length || !urls) return;
+                const url = urls[els[0].index];
+                if (!url) return;
+                if (evt.native && (evt.native.ctrlKey || evt.native.metaKey)) { window.open(url, '_blank'); return; }
+                window.location.href = url;
+            },
+            onHover: (evt, els) => {
+                if (evt.native) evt.native.target.style.cursor = els.length ? 'pointer' : 'default';
             }
         }
     });
 }
 
-function crearGrafica(etiquetas, valores, sufijo, tipo) {
-    if (tipo === 'Barras') crearBarrasSemestre(etiquetas, valores, sufijo);
-    else if (tipo === 'Linea') crearLineaSemestre(etiquetas, valores, sufijo);
-    else if (tipo === 'Pie') crearPieSemestre(etiquetas, valores, sufijo);
+function crearGrafica(etiquetas, valores, sufijo, tipo, urls) {
+    if (tipo === 'Barras') crearBarrasSemestre(etiquetas, valores, sufijo, urls);
+    else if (tipo === 'Linea') crearLineaSemestre(etiquetas, valores, sufijo, urls);
 }
 
-function renderizarGraficasVisibles() {
-    document.querySelectorAll('#grafico .tab-pane.show.active canvas[id^="chart"]').forEach(canvas => {
-        const sufijo = canvas.id.replace(/^chart(Barras|Linea|Pie)/, '');
+let semestreActivo = document.getElementById('semestresContent').dataset.semestreActivo || 'S1';
+
+function canvasDelSemestre(sufijo) {
+    return ['chartBarras' + sufijo, 'chartLinea' + sufijo];
+}
+
+function renderizarSemestre(fuente) {
+    const logs = [];
+
+    const paneActivo = document.getElementById('sem' + (semestreActivo === 'S2' ? 2 : 1) + '-pane');
+    const paneInactivo = document.getElementById(semestreActivo === 'S2' ? 'sem1-pane' : 'sem2-pane');
+    if (paneActivo) paneActivo.classList.add('show', 'active');
+    if (paneInactivo) paneInactivo.classList.remove('show', 'active');
+
+    const body = document.querySelector('#grafico .modal-body');
+    if (body) logs.push('body=' + Math.round(body.getBoundingClientRect().height));
+
+    canvasDelSemestre(semestreActivo).forEach(canvasId => {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas) return;
+        const sufijo = canvasId.replace(/^chart(Barras|Linea)/, '');
         const datos = datosSemestres.find(d => d.sufijo === sufijo);
         if (!datos) return;
-        const tipo = canvas.id.match(/^chart(Barras|Linea|Pie)/)[1];
-        crearGrafica(datos.etiquetas, datos.valores, sufijo, tipo);
+        const tipo = canvasId.match(/^chart(Barras|Linea)/)[1];
+
+        const contenedorScroll = canvas.closest('.contenedor-barras, .contenedor-linea');
+        const altoVisible = (contenedorScroll && contenedorScroll.clientHeight > 0) ? contenedorScroll.clientHeight : (window.innerHeight - 300);
+
+        if (!chartsInstances[canvasId]) {
+            crearGrafica(datos.etiquetas, datos.valores, sufijo, tipo, datos.urls);
+        }
+        canvas.parentElement.style.height = Math.max(340, altoVisible, datos.etiquetas.length * 44) + 'px';
+
+        const instancia = chartsInstances[canvasId];
+        if (instancia) {
+            instancia.resize();
+            const rect = canvas.getBoundingClientRect();
+            logs.push(canvasId + '=' + Math.round(rect.width) + 'x' + Math.round(rect.height));
+        }
+    });
+    console.log('[grafico] render(' + fuente + ') sem=' + semestreActivo + ' → ' + logs.join(' | '));
+}
+
+function intentarRenderizar(fuente) {
+    [80, 400, 900].forEach(t => {
+        setTimeout(() => {
+            const modal = document.getElementById('grafico');
+            if (!modal || !modal.classList.contains('show')) return;
+            renderizarSemestre(fuente + '@' + t);
+        }, t);
     });
 }
 
+document.addEventListener('DOMContentLoaded', () => renderizarSemestre('carga'));
+window.addEventListener('resize', () => renderizarSemestre('window-resize'));
+
+document.addEventListener('click', e => {
+    const abrir = e.target.closest('[data-mdb-target="#grafico"]');
+    if (abrir) {
+        intentarRenderizar('abrir-modal');
+        return;
+    }
+    const tabSem = e.target.closest('#sem1-tab, #sem2-tab');
+    if (tabSem) {
+        semestreActivo = tabSem.id === 'sem1-tab' ? 'S1' : 'S2';
+        intentarRenderizar('cambiar-semestre');
+        return;
+    }
+    const tabTipo = e.target.closest('#ex3-tab-1-s1, #ex3-tab-2-s1, #ex3-tab-1-s2, #ex3-tab-2-s2');
+    if (tabTipo) {
+        intentarRenderizar('cambiar-tipo');
+    }
+});
+
 document.addEventListener('shown.bs.modal', e => {
-    if (e.target && e.target.id === 'grafico') renderizarGraficasVisibles();
+    if (e.target && e.target.id === 'grafico') intentarRenderizar('shown-bs');
+});
+
+document.addEventListener('shown.mdb.modal', e => {
+    if (e.target && e.target.id === 'grafico') intentarRenderizar('shown-mdb');
 });
 
 document.addEventListener('shown.bs.tab', () => {
-    renderizarGraficasVisibles();
+    intentarRenderizar('tab-bs');
+});
+
+document.addEventListener('shown.mdb.tab', () => {
+    intentarRenderizar('tab-mdb');
 });
 </script>
 

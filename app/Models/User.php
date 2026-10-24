@@ -58,6 +58,10 @@ class User extends Authenticatable
         return $this->belongsTo(Departamento::class, 'id_departamento');
     }
 
+    public function formatosReevaluacion(){
+        return $this->hasMany(FormatoReevaluacionUsuario::class, 'id_user');
+    }
+
     
 
 

@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reevaluación de Proveedores de Fletes - PABSA</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --line-gray: #9E9E9E;
+        }
+        /* Eliminar esquinas redondeadas en todo el documento para formato formal */
+        *, .btn, .form-control, .form-select, .card {
+            border-radius: 0 !important;
+        }
+        @page {
+            size: letter;
+            margin: 10mm;
+        }
+        body {
+            background-color: #f8f9fa;
+            color: #000;
+            font-family: Arial, sans-serif;
+        }
+        .sheet-container {
+            width: 216mm;
+            max-width: 216mm;
+            min-height: 279mm;
+            background: #ffffff;
+            border: 1px solid var(--line-gray);
+            margin: 10px auto;
+            padding: 12mm 10mm;
+            box-sizing: border-box;
+        }
+        .col-border {
+            border: 1px solid var(--line-gray);
+        }
+        .header-row {
+            border: 1px solid var(--line-gray);
+        }
+        table, th, td {
+            border: 1px solid var(--line-gray) !important;
+        }
+        .form-control, .form-select {
+            border-color: var(--line-gray);
+        }
+        .form-control:focus, .form-select:focus {
+            border-color: var(--line-gray);
+            box-shadow: 0 0 0 0.15rem rgba(158, 158, 158, 0.25);
+        }
+        .firma-line {
+            border-top: 1px solid var(--line-gray) !important;
+        }
+        .table th {
+            background-color: #f2f2f2;
+            text-align: center;
+            vertical-align: middle;
+            font-size: 0.85rem;
+        }
+        .table td {
+            vertical-align: middle;
+            font-size: 0.85rem;
+        }
+        .text-x-small {
+            font-size: 0.75rem;
+        }
+        @media print {
+            body {
+                background: #fff;
+            }
+            .sheet-container {
+                width: auto;
+                max-width: 100%;
+                min-height: auto;
+                margin: 0;
+                border: 1px solid #9E9E9E;
+                box-shadow: none;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .table th {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container sheet-container">
+    
+    <!-- Encabezado exacto solicitado -->
+    <div class="row g-0 align-items-stretch mb-4 ">
+        <div class="col-3 col-border  d-flex align-items-center justify-content-center p-3 text-center">
+            <img src="img/pabsa.png" class="img-fluid w-75" alt="">
+        </div>
+        <div class="col-6 col-border text-center d-flex flex-column justify-content-center p-2">
+            <h5 class="fw-bold mb-1 text-uppercase">Formato</h5>
+            <h6 class="fw-bold mb-0 text-uppercase small">Reevaluación de Proveedores de Fletes</h6>
+        </div>
+        <div class="col-3 col-border p-2 text-x-small">
+            <div class="row g-0"><div class="col-6 fw-bold">Código:</div><div class="col-6 text-end">FO/GP/CP/005/12</div></div>
+            <div class="row g-0"><div class="col-6 fw-bold">Versión:</div><div class="col-6 text-end">03</div></div>
+            <div class="row g-0"><div class="col-6 fw-bold">Vigencia:</div><div class="col-6 text-end">Octubre 2027</div></div>
+            <div class="row g-0"><div class="col-6 fw-bold">Página:</div><div class="col-6 text-end">1 de 1</div></div>
+        </div>
+    </div>
+
+    <!-- Formulario Dinámico -->
+    <form id="evaluationForm">
+        <!-- Datos Generales -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <label class="form-label fw-bold small">Proveedor:</label>
+                <input type="text" class="form-control form-control-sm" id="proveedor" required placeholder="Nombre del proveedor">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label fw-bold small">Producto:</label>
+                <input type="text" class="form-control form-control-sm" id="producto" required placeholder="MP o PT">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label fw-bold small">Fecha de Registro:</label>
+                <input type="date" class="form-control form-control-sm" id="fechaRegistro" required>
+            </div>
+        </div>
+
+        <!-- Tabla de Conceptos -->
+        <div class="table-responsive mb-4">
+            <table class="table table-bordered m-0">
+                <thead>
+                    <tr>
+                        <th style="width: 60%;">CONCEPTO A VERIFICAR</th>
+                        <th style="width: 15%;">VALOR MÁX.</th>
+                        <th style="width: 25%;">CUMPLE / CALIFICACIÓN</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td class="fw-bold">Entrega completa la MP o PT</td>
+                        <td class="text-center fw-bold">25 pts</td>
+                        <td class="text-center">
+                            <select class="form-select form-select-sm score-input" data-max="25" onchange="calcularTotal()">
+                                <option value="25">Sí (25)</option>
+                                <option value="0">No (0)</option>
+                            </select>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="fw-bold">Entrega sin daños la MP o PT</td>
+                        <td class="text-center fw-bold">20 pts</td>
+                        <td class="text-center">
+                            <select class="form-select form-select-sm score-input" data-max="20" onchange="calcularTotal()">
+                                <option value="20">Sí (20)</option>
+                                <option value="0">No (0)</option>
+                            </select>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="fw-bold">Rechazo / Liberación (Sin incidencias graves)</td>
+                        <td class="text-center fw-bold">30 pts</td>
+                        <td class="text-center">
+                            <select class="form-select form-select-sm score-input" data-max="30" onchange="calcularTotal()">
+                                <option value="30">Sí (30)</option>
+                                <option value="0">No (0)</option>
+                            </select>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="fw-bold">Disponibilidad de las unidades cuando se requieran</td>
+                        <td class="text-center fw-bold">15 pts</td>
+                        <td class="text-center">
+                            <select class="form-select form-select-sm score-input" data-max="15" onchange="calcularTotal()">
+                                <option value="15">Sí (15)</option>
+                                <option value="0">No (0)</option>
+                            </select>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="fw-bold">Presentarse en tiempo para la carga de MP o PT</td>
+                        <td class="text-center fw-bold">10 pts</td>
+                        <td class="text-center">
+                            <select class="form-select form-select-sm score-input" data-max="10" onchange="calcularTotal()">
+                                <option value="10">Sí (10)</option>
+                                <option value="0">No (0)</option>
+                            </select>
+                        </td>
+                    </tr>
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td colspan="1" class="text-end fw-bold">CALIFICACIÓN TOTAL:</td>
+                        <td colspan="2" class="fw-bold fs-5"><span id="lblTotal">100</span> / 100 Puntos</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+
+        <!-- Observaciones generales del documento -->
+        <div class="mb-4">
+            <label class="form-label fw-bold small" for="observaciones">OBSERVACIONES:</label>
+            <textarea class="form-control form-control-sm" id="observaciones" rows="3" placeholder="Observaciones generales del documento..."></textarea>
+        </div>
+
+        <!-- Firmas y Evaluador -->
+        <div class="row g-3 mb-4 align-items-end">
+            <div class="col-md-6">
+                <label class="form-label fw-bold small">EVALUADOR:</label>
+                <input type="text" class="form-control form-control-sm" id="evaluador" required placeholder="Nombre del evaluador">
+            </div>
+            <div class="col-md-6 text-md-end">
+                <div class="firma-line d-inline-block pt-1 px-4 mt-4 text-center">
+                    <span class="small fw-bold">FIRMA DEL EVALUADOR</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Botones de Acción -->
+        <div class="text-end no-print">
+            <button type="button" class="btn btn-outline-dark btn-sm me-2" onclick="window.print()">Imprimir / Guardar PDF</button>
+            <button type="submit" class="btn btn-dark btn-sm">Guardar Evaluación</button>
+        </div>
+    </form>
+
+</div>
+
+<!-- Script de cálculo y fecha automática -->
+<script>
+    // Asignar fecha actual por defecto
+    document.getElementById('fechaRegistro').valueAsDate = new Date();
+
+    function calcularTotal() {
+        let total = 0;
+        document.querySelectorAll('.score-input').forEach(select => {
+            total += parseInt(select.value) || 0;
+        });
+        document.getElementById('lblTotal').innerText = total;
+    }
+
+    document.getElementById('evaluationForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        alert('Evaluación guardada y registrada correctamente con la fecha del día.');
+    });
+</script>
+
+</body>
+</html>

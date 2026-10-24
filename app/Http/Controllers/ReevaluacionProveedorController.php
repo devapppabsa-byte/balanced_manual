@@ -1,0 +1,1530 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+use App\Models\FormatoReevaluacion;
+use App\Models\FormatoReevaluacionCriterio;
+use App\Models\FormatoReevaluacionOpcion;
+use App\Models\FormatoReevaluacionUsuario;
+use App\Models\ReevaluacionProveedor;
+use App\Models\ReevaluacionDetalle;
+use App\Models\ReevaluacionAporte;
+use App\Models\Proveedor;
+use App\Models\ProveedorCategoria;
+use App\Models\Configuracion;
+use App\Models\User;
+use App\Models\LogBalanced;
+use App\Models\Departamento;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Database\QueryException;
+
+class ReevaluacionProveedorController extends Controller
+{
+    /* ======================================================================
+       ADMIN - Gestión y edición de formatos (encabezados y códigos)
+       ====================================================================== */
+
+    public function gestion_formatos_index()
+    {
+        $formatos = FormatoReevaluacion::withCount(['criterios', 'usuarios'])
+            ->with('criterios')
+            ->orderBy('id')
+            ->get();
+
+        return view('admin.gestion_formatos', compact('formatos'));
+    }
+
+    public function gestion_formato_editar(FormatoReevaluacion $formato)
+    {
+        $formato->load('criterios.opciones', 'criterios.departamento');
+        $categorias = ProveedorCategoria::orderBy('nombre')->get();
+        $departamentos = Departamento::orderBy('nombre')->get();
+
+        return view('admin.editar_formato', compact('formato', 'categorias', 'departamentos'));
+    }
+
+    public function gestion_formato_update(Request $request, FormatoReevaluacion $formato)
+    {
+        $autor = 'Id: ' . auth()->guard('admin')->user()->id . ' - ' . auth()->guard('admin')->user()->nombre . ' - ' . auth()->guard('admin')->user()->puesto;
+
+        $request->validate([
+            'nombre' => 'required|string|max:255',
+            'codigo' => 'nullable|string|max:100',
+            'version' => 'nullable|string|max:30',
+            'vigencia' => 'nullable|string|max:60',
+            'tipo_calculo' => 'required|in:ponderado,puntos',
+            'umbral_aprobado' => 'required|numeric|min:0|max:100',
+            'umbral_condicionado' => 'nullable|numeric|min:0|max:100',
+            'id_categoria' => 'nullable|integer|exists:proveedor_categorias,id',
+            'pide_planta' => 'nullable',
+            'pide_departamento' => 'nullable',
+            'pide_producto' => 'nullable',
+            'activo' => 'nullable',
+        ]);
+
+        $antes = $formato->codigo . ' | ' . $formato->version . ' | ' . $formato->vigencia . ' | ' . $formato->nombre;
+
+        $formato->update([
+            'nombre' => $request->nombre,
+            'id_categoria' => $request->filled('id_categoria') ? $request->id_categoria : null,
+            'codigo' => $request->codigo,
+            'version' => $request->version,
+            'vigencia' => $request->vigencia,
+            'tipo_calculo' => $request->tipo_calculo,
+            'umbral_aprobado' => $request->umbral_aprobado,
+            'umbral_condicionado' => $request->filled('umbral_condicionado') ? $request->umbral_condicionado : null,
+            'pide_planta' => $request->has('pide_planta'),
+            'pide_departamento' => $request->has('pide_departamento'),
+            'pide_producto' => $request->has('pide_producto'),
+            'activo' => $request->has('activo'),
+        ]);
+
+        $despues = $formato->codigo . ' | ' . $formato->version . ' | ' . $formato->vigencia . ' | ' . $formato->nombre;
+
+        LogBalanced::create([
+            'autor' => $autor,
+            'accion' => "edit",
+            'descripcion' => "Se actualizó el encabezado del formato '{$formato->nombre}' (ID: {$formato->id}). Antes: [{$antes}] -> Ahora: [{$despues}]",
+            'ip' => request()->ip(),
+        ]);
+
+        return back()->with('success', 'Formato actualizado correctamente.');
+    }
+
+    /* ======================================================================
+       ADMIN - Criterios y opciones de los formatos
+       ====================================================================== */
+
+    private function autorAdmin()
+    {
+        $user = auth()->guard('admin')->user();
+
+        return 'Id: ' . $user->id . ' - ' . $user->nombre . ' - ' . $user->puesto;
+    }
+
+    private function validarSumaCriterios(FormatoReevaluacion $formato)
+    {
+        $total = (float) $formato->criterios()->sum('peso');
+
+        if (abs($total - 100) > 0.01) {
+            throw new \RuntimeException('Los criterios deben sumar 100%');
+        }
+    }
+
+    private function regresarConError(Request $request, string $mensaje, FormatoReevaluacion $formato)
+    {
+        return back()
+            ->withInput($request->only(['concepto', 'peso', 'tipo_entrada', 'etiqueta', 'valor']))
+            ->withErrors(['criterios' => $mensaje]);
+    }
+
+    public function criterio_store(Request $request, FormatoReevaluacion $formato)
+    {
+        $request->validate([
+            'concepto' => 'required|string|max:255',
+            'peso' => 'required|numeric|min:0.01|max:100',
+            'tipo_entrada' => 'required|in:radio,numero',
+            'id_departamento' => 'nullable|integer|exists:departamentos,id',
+        ]);
+
+        try {
+            DB::transaction(function () use ($request, $formato) {
+                $posicion = (int) $formato->criterios()->max('posicion') + 1;
+
+                $criterio = FormatoReevaluacionCriterio::create([
+                    'id_formato' => $formato->id,
+                    'posicion' => $posicion,
+                    'concepto' => $request->concepto,
+                    'tipo_entrada' => $request->tipo_entrada,
+                    'peso' => $request->peso,
+                    'id_departamento' => $request->filled('id_departamento') ? $request->id_departamento : null,
+                ]);
+
+                if ($request->tipo_entrada === 'radio') {
+                    FormatoReevaluacionOpcion::create([
+                        'id_criterio' => $criterio->id,
+                        'posicion' => 1,
+                        'etiqueta' => 'Sí',
+                        'valor' => 100,
+                    ]);
+                    FormatoReevaluacionOpcion::create([
+                        'id_criterio' => $criterio->id,
+                        'posicion' => 2,
+                        'etiqueta' => 'No',
+                        'valor' => 0,
+                    ]);
+                }
+
+                $this->validarSumaCriterios($formato);
+            });
+        } catch (\RuntimeException $e) {
+            return $this->regresarConError($request, $e->getMessage(), $formato);
+        }
+
+        LogBalanced::create([
+            'autor' => $this->autorAdmin(),
+            'accion' => 'edit',
+            'descripcion' => "Se agregó el criterio '{$request->concepto}' (peso: {$request->peso}) al formato '{$formato->nombre}' (ID: {$formato->id}).",
+            'ip' => request()->ip(),
+        ]);
+
+        return back()->with('success', 'Criterio agregado correctamente.');
+    }
+
+    public function criterio_update(Request $request, FormatoReevaluacion $formato, FormatoReevaluacionCriterio $criterio)
+    {
+        abort_unless($criterio->id_formato === $formato->id, 404);
+
+        $request->validate([
+            'concepto' => 'required|string|max:255',
+            'peso' => 'required|numeric|min:0.01|max:100',
+            'tipo_entrada' => 'required|in:radio,numero',
+            'id_departamento' => 'nullable|integer|exists:departamentos,id',
+        ]);
+
+        $antes = "{$criterio->concepto} | {$criterio->peso} | {$criterio->tipo_entrada}";
+
+        try {
+            DB::transaction(function () use ($request, $formato, $criterio) {
+                $criterio->update([
+                    'concepto' => $request->concepto,
+                    'peso' => $request->peso,
+                    'tipo_entrada' => $request->tipo_entrada,
+                    'id_departamento' => $request->filled('id_departamento') ? $request->id_departamento : null,
+                ]);
+
+                if ($request->tipo_entrada === 'numero' && $criterio->opciones()->exists()) {
+                    $criterio->opciones()->delete();
+                }
+
+                if ($request->tipo_entrada === 'radio' && !$criterio->opciones()->exists()) {
+                    FormatoReevaluacionOpcion::create([
+                        'id_criterio' => $criterio->id,
+                        'posicion' => 1,
+                        'etiqueta' => 'Sí',
+                        'valor' => 100,
+                    ]);
+                    FormatoReevaluacionOpcion::create([
+                        'id_criterio' => $criterio->id,
+                        'posicion' => 2,
+                        'etiqueta' => 'No',
+                        'valor' => 0,
+                    ]);
+                }
+
+                $this->validarSumaCriterios($formato);
+            });
+        } catch (\RuntimeException $e) {
+            return $this->regresarConError($request, $e->getMessage(), $formato);
+        }
+
+        $despues = "{$request->concepto} | {$request->peso} | {$request->tipo_entrada}";
+
+        LogBalanced::create([
+            'autor' => $this->autorAdmin(),
+            'accion' => 'edit',
+            'descripcion' => "Se editó el criterio (ID: {$criterio->id}) del formato '{$formato->nombre}' (ID: {$formato->id}). Antes: [{$antes}] -> Ahora: [{$despues}]",
+            'ip' => request()->ip(),
+        ]);
+
+        return back()->with('success', 'Criterio actualizado correctamente.');
+    }
+
+    public function criterio_destroy(FormatoReevaluacion $formato, FormatoReevaluacionCriterio $criterio)
+    {
+        abort_unless($criterio->id_formato === $formato->id, 404);
+
+        if ($criterio->detalles()->exists()) {
+            return $this->regresarConError(request(), 'No se puede eliminar: el criterio ya tiene evaluaciones registradas.', $formato);
+        }
+
+        try {
+            DB::transaction(function () use ($formato, $criterio) {
+                $criterio->opciones()->delete();
+                $criterio->delete();
+
+                $this->validarSumaCriterios($formato);
+            });
+        } catch (\RuntimeException $e) {
+            return $this->regresarConError(request(), $e->getMessage(), $formato);
+        }
+
+        LogBalanced::create([
+            'autor' => $this->autorAdmin(),
+            'accion' => 'delete',
+            'descripcion' => "Se eliminó el criterio '{$criterio->concepto}' (ID: {$criterio->id}) del formato '{$formato->nombre}' (ID: {$formato->id}).",
+            'ip' => request()->ip(),
+        ]);
+
+        return back()->with('success', 'Criterio eliminado correctamente.');
+    }
+
+    public function opcion_store(Request $request, FormatoReevaluacion $formato, FormatoReevaluacionCriterio $criterio)
+    {
+        abort_unless($criterio->id_formato === $formato->id, 404);
+
+        $request->validate([
+            'etiqueta' => 'required|string|max:60',
+            'valor' => 'required|numeric|min:0|max:100',
+        ]);
+
+        $posicion = (int) $criterio->opciones()->max('posicion') + 1;
+
+        FormatoReevaluacionOpcion::create([
+            'id_criterio' => $criterio->id,
+            'posicion' => $posicion,
+            'etiqueta' => $request->etiqueta,
+            'valor' => $request->valor,
+        ]);
+
+        LogBalanced::create([
+            'autor' => $this->autorAdmin(),
+            'accion' => 'edit',
+            'descripcion' => "Se agregó la opción '{$request->etiqueta}' (valor: {$request->valor}) al criterio (ID: {$criterio->id}) del formato '{$formato->nombre}' (ID: {$formato->id}).",
+            'ip' => request()->ip(),
+        ]);
+
+        return back()->with('success', 'Opción agregada correctamente.');
+    }
+
+    public function opcion_update(Request $request, FormatoReevaluacion $formato, FormatoReevaluacionCriterio $criterio, FormatoReevaluacionOpcion $opcion)
+    {
+        abort_unless($criterio->id_formato === $formato->id && $opcion->id_criterio === $criterio->id, 404);
+
+        $request->validate([
+            'etiqueta' => 'required|string|max:60',
+            'valor' => 'required|numeric|min:0|max:100',
+        ]);
+
+        $antes = "{$opcion->etiqueta} | {$opcion->valor}";
+
+        $opcion->update([
+            'etiqueta' => $request->etiqueta,
+            'valor' => $request->valor,
+        ]);
+
+        LogBalanced::create([
+            'autor' => $this->autorAdmin(),
+            'accion' => 'edit',
+            'descripcion' => "Se editó la opción (ID: {$opcion->id}) del criterio (ID: {$criterio->id}) en el formato '{$formato->nombre}' (ID: {$formato->id}). Antes: [{$antes}] -> Ahora: [{$request->etiqueta} | {$request->valor}]",
+            'ip' => request()->ip(),
+        ]);
+
+        return back()->with('success', 'Opción actualizada correctamente.');
+    }
+
+    public function opcion_destroy(FormatoReevaluacion $formato, FormatoReevaluacionCriterio $criterio, FormatoReevaluacionOpcion $opcion)
+    {
+        abort_unless($criterio->id_formato === $formato->id && $opcion->id_criterio === $criterio->id, 404);
+
+        if ($criterio->opciones()->count() <= 1) {
+            return $this->regresarConError(request(), 'No se puede eliminar: el criterio debe tener al menos una opción.', $formato);
+        }
+
+        $opcion->delete();
+
+        LogBalanced::create([
+            'autor' => $this->autorAdmin(),
+            'accion' => 'delete',
+            'descripcion' => "Se eliminó la opción '{$opcion->etiqueta}' (valor: {$opcion->valor}) del criterio (ID: {$criterio->id}) en el formato '{$formato->nombre}' (ID: {$formato->id}).",
+            'ip' => request()->ip(),
+        ]);
+
+        return back()->with('success', 'Opción eliminada correctamente.');
+    }
+
+    /* ======================================================================
+       ADMIN - Asignación de formatos a usuarios
+       ====================================================================== */
+
+    public function asignacion_formatos_index(Request $request)
+    {
+        $usuarios = User::with('departamento')->orderBy('name')->get();
+        $formatos = FormatoReevaluacion::where('activo', true)
+            ->withCount('criterios')
+            ->with('criterios.departamento')
+            ->orderBy('nombre')
+            ->get();
+        $asignaciones = FormatoReevaluacionUsuario::with('formato', 'user.departamento')
+            ->orderBy('id_user')
+            ->orderBy('id_formato')
+            ->get();
+
+        $asignacionesArea = $formatos
+            ->filter(fn ($formato) => $formato->esPorArea())
+            ->map(fn ($formato) => [
+                'formato' => $formato,
+                'departamentos' => $formato->criterios
+                    ->pluck('departamento')
+                    ->filter()
+                    ->unique('id')
+                    ->values(),
+            ]);
+
+        $usuarioSeleccionado = null;
+        $idsAsignados = [];
+
+        if ($request->filled('id_user')) {
+            $usuarioSeleccionado = User::with('departamento')->find($request->id_user);
+            if ($usuarioSeleccionado) {
+                $idsAsignados = FormatoReevaluacionUsuario::where('id_user', $usuarioSeleccionado->id)
+                    ->pluck('id_formato');
+            }
+        }
+
+        return view('admin.asignacion_formatos', compact('usuarios', 'formatos', 'asignaciones', 'asignacionesArea', 'usuarioSeleccionado', 'idsAsignados'));
+    }
+
+    public function asignacion_formatos_datos(Request $request)
+    {
+        $validado = $request->validate([
+            'id_user' => 'required|exists:users,id',
+        ]);
+
+        $user = User::with('departamento')->findOrFail($validado['id_user']);
+        $formatos = FormatoReevaluacion::where('activo', true)
+            ->withCount('criterios')
+            ->with('criterios:id,id_formato,id_departamento')
+            ->orderBy('nombre')
+            ->get();
+        $idsAsignados = FormatoReevaluacionUsuario::where('id_user', $user->id)
+            ->pluck('id_formato')
+            ->map(fn ($id) => (int) $id);
+
+        $idDepto = $user->id_departamento;
+
+        $formatosJson = $formatos->map(function ($formato) use ($idsAsignados, $idDepto, $user) {
+            $porArea = $idDepto !== null
+                && $formato->esPorArea()
+                && $formato->criterios->contains('id_departamento', $idDepto);
+
+            return [
+                'id' => $formato->id,
+                'nombre' => $formato->nombre,
+                'codigo' => $formato->codigo,
+                'tipo_calculo' => $formato->tipo_calculo,
+                'criterios_count' => $formato->criterios_count,
+                'asignado' => $idsAsignados->contains($formato->id) || $porArea,
+                'por_area' => $porArea,
+                'area' => $porArea ? ($user->departamento->nombre ?? null) : null,
+            ];
+        });
+
+        return response()->json([
+            'usuario' => [
+                'id' => $user->id,
+                'nombre' => $user->name,
+                'departamento' => $user->departamento->nombre ?? null,
+                'total_asignados' => $formatosJson->where('asignado', true)->count(),
+            ],
+            'formatos' => $formatosJson,
+        ]);
+    }
+
+    public function asignacion_formatos_sync(Request $request)
+    {
+        $autor = 'Id: ' . auth()->guard('admin')->user()->id . ' - ' . auth()->guard('admin')->user()->nombre . ' - ' . auth()->guard('admin')->user()->puesto;
+
+        $validator = Validator::make($request->all(), [
+            'id_user' => 'required|exists:users,id',
+            'formatos' => 'nullable|array',
+            'formatos.*' => 'integer|min:1|distinct|exists:formatos_reevaluacion,id',
+        ], [
+            'formatos.*.integer' => 'Cada formato debe ser un ID numérico válido.',
+            'formatos.*.min' => 'Cada formato debe ser un ID mayor a cero.',
+            'formatos.*.distinct' => 'Hay formatos duplicados en la selección.',
+            'formatos.*.exists' => 'No todos los formatos seleccionados existen.',
+        ]);
+
+        if ($validator->fails()) {
+            return redirect()->route('reevaluaciones.asignacion.formatos', ['id_user' => $request->input('id_user')])
+                ->withErrors($validator)
+                ->withInput();
+        }
+
+        $user = User::findOrFail($validator->validated()['id_user']);
+
+        $marcados = collect($validator->validated()['formatos'] ?? [])
+            ->map(fn ($id) => (int) $id)
+            ->filter(fn ($id) => $id > 0)
+            ->values();
+
+        $idsActivos = FormatoReevaluacion::where('activo', true)
+            ->whereIn('id', $marcados->isEmpty() ? [0] : $marcados)
+            ->pluck('id');
+
+        $noPermitidos = $marcados->reject(fn ($id) => $idsActivos->contains($id));
+
+        if ($noPermitidos->isNotEmpty()) {
+            $nombres = FormatoReevaluacion::whereIn('id', $noPermitidos)->pluck('nombre')->implode(', ');
+            return redirect()->route('reevaluaciones.asignacion.formatos', ['id_user' => $user->id])
+                ->withErrors(['No se puede asignar el formato inactivo o inexistente: ' . $nombres . '.']);
+        }
+
+        $actuales = FormatoReevaluacionUsuario::where('id_user', $user->id)->pluck('id_formato');
+
+        $aAgregar = $marcados->diff($actuales);
+        $aEliminar = $actuales->diff($marcados);
+
+        try {
+            DB::transaction(function () use ($user, $aAgregar, $aEliminar) {
+                foreach ($aAgregar as $idFormato) {
+                    FormatoReevaluacionUsuario::firstOrCreate([
+                        'id_user' => $user->id,
+                        'id_formato' => $idFormato,
+                    ]);
+                }
+
+                if ($aEliminar->isNotEmpty()) {
+                    FormatoReevaluacionUsuario::where('id_user', $user->id)
+                        ->whereIn('id_formato', $aEliminar)
+                        ->delete();
+                }
+            });
+        } catch (QueryException $e) {
+            Log::warning('Error al sincronizar formatos de reevaluación', [
+                'user_id' => $user->id,
+                'payload' => $request->input('formatos'),
+                'exception' => $e->getMessage(),
+            ]);
+            return redirect()->route('reevaluaciones.asignacion.formatos', ['id_user' => $user->id])
+                ->withErrors(['Ocurrió un error al guardar la asignación. Por favor inténtalo de nuevo.']);
+        }
+
+        LogBalanced::create([
+            'autor' => $autor,
+            'accion' => "edit",
+            'descripcion' => "Se sincronizaron los formatos de reevaluación del usuario '{$user->name}' (ID: {$user->id}). Agregados: " . $aAgregar->count() . ", eliminados: " . $aEliminar->count() . ". Total asignado: " . $marcados->count() . ".",
+            'ip' => request()->ip(),
+        ]);
+
+        return redirect()->route('reevaluaciones.asignacion.formatos', ['id_user' => $user->id])
+            ->with('success', 'Asignación de formatos para "' . $user->name . '" actualizada correctamente.');
+    }
+
+    public function asignacion_formato_destroy(FormatoReevaluacionUsuario $asignacion)
+    {
+        $autor = 'Id: ' . auth()->guard('admin')->user()->id . ' - ' . auth()->guard('admin')->user()->nombre . ' - ' . auth()->guard('admin')->user()->puesto;
+
+        $asignacion->load('formato', 'user');
+
+        LogBalanced::create([
+            'autor' => $autor,
+            'accion' => "delete",
+            'descripcion' => "Se eliminó la asignación del formato '{$asignacion->formato->nombre}' (ID: {$asignacion->formato->id}) al usuario '{$asignacion->user->name}' (ID: {$asignacion->user->id}).",
+            'ip' => request()->ip(),
+        ]);
+
+        $asignacion->delete();
+
+        return back()->with('success', 'Formato "' . $asignacion->formato->nombre . '" desasignado de "' . $asignacion->user->name . '" correctamente.');
+    }
+
+    /* ======================================================================
+       USER - Mis formatos y llenado (con recálculo servidor)
+       ====================================================================== */
+
+    public function mis_formatos()
+    {
+        $user = auth()->user();
+        $idDepto = $user->id_departamento;
+
+        $asignaciones = FormatoReevaluacionUsuario::with([
+                'formato' => fn ($q) => $q->with('criterios.opciones'),
+                'formato.reevaluaciones',
+            ])
+            ->where('id_user', $user->id)
+            ->get()
+            ->filter(fn ($a) => $a->formato && ! $a->formato->esPorArea())
+            ->values();
+
+        $formatosArea = FormatoReevaluacion::where('activo', true)
+            ->whereHas('criterios', fn ($q) => $q->where('id_departamento', $idDepto))
+            ->with('criterios.opciones')
+            ->orderBy('nombre')
+            ->get();
+
+        $idsArea = $formatosArea->pluck('id');
+
+        $pendientes = $idsArea->isEmpty() ? collect() : ReevaluacionProveedor::with('formato', 'proveedor')
+            ->where('estado', 'abierto')
+            ->whereIn('id_formato', $idsArea)
+            ->whereDoesntHave('aportes', fn ($q) => $q->where('id_departamento', $idDepto))
+            ->orderByDesc('created_at')
+            ->get();
+
+        return view('user.mis_formatos', compact('asignaciones', 'formatosArea', 'pendientes'));
+    }
+
+    private function historialParaUsuario($user)
+    {
+        return ReevaluacionProveedor::with(['formato.criterios.departamento', 'aportes'])
+            ->where(function ($q) use ($user) {
+                $q->where('id_user', $user->id)
+                    ->orWhereHas('formato.criterios', fn ($c) => $c->where('id_departamento', $user->id_departamento));
+            })
+            ->orderByDesc('fecha_evaluacion');
+    }
+
+    /* ======================================================================
+       USER - Formatos por área (folio compartido, múltiples evaluadores)
+       ====================================================================== */
+
+    private function departamentoParticipante(FormatoReevaluacion $formato): int
+    {
+        abort_unless($formato->activo, 404);
+
+        $idDepto = auth()->user()->id_departamento;
+        abort_if($idDepto === null, 403, 'Tu usuario no tiene un área asignada.');
+
+        abort_unless(
+            $formato->criterios()->where('id_departamento', $idDepto)->exists(),
+            403,
+            'Tu área no participa en este formato.'
+        );
+
+        return (int) $idDepto;
+    }
+
+    private function propsCompartidos(FormatoReevaluacion $formato)
+    {
+        $proveedores = $formato->id_categoria
+            ? Proveedor::where('id_categoria', $formato->id_categoria)->orderBy('nombre')->pluck('nombre')
+            : collect();
+
+        return [$proveedores];
+    }
+
+    public function nueva_reevaluacion_area(FormatoReevaluacion $formato)
+    {
+        $idDepto = $this->departamentoParticipante($formato);
+
+        $formato->load('categoria');
+        [$proveedores] = $this->propsCompartidos($formato);
+
+        $criterios = $formato->criterios()
+            ->where(function ($q) use ($idDepto) {
+                $q->where('id_departamento', $idDepto)->orWhereNull('id_departamento');
+            })
+            ->with('opciones')
+            ->get();
+
+        $reevaluacion = null;
+
+        return view('user.area_reevaluacion', compact('formato', 'proveedores', 'criterios', 'reevaluacion'));
+    }
+
+    public function crear_folio_area(Request $request, FormatoReevaluacion $formato)
+    {
+        $idDepto = $this->departamentoParticipante($formato);
+
+        $criterios = $formato->criterios()
+            ->where(function ($q) use ($idDepto) {
+                $q->where('id_departamento', $idDepto)->orWhereNull('id_departamento');
+            })
+            ->with('opciones')
+            ->get();
+
+        $datos = $this->validarDatosCompartidos($request);
+        $this->validarRespuestas($request, $criterios);
+
+        $idProveedor = $this->resolverProveedor($formato, $datos['proveedor']);
+        if ($formato->id_categoria && ! $idProveedor) {
+            return back()->withErrors(['El proveedor seleccionado no pertenece a la categoría asignada a este formato.'])->withInput();
+        }
+
+        $resultado = DB::transaction(function () use ($request, $formato, $criterios, $datos, $idProveedor, $idDepto) {
+            $reevaluacion = ReevaluacionProveedor::create([
+                'id_formato' => $formato->id,
+                'id_user' => auth()->id(),
+                'id_proveedor' => $idProveedor,
+                'proveedor_nombre' => $datos['proveedor'],
+                'departamento' => $datos['departamento'],
+                'planta' => $datos['planta'],
+                'producto' => $datos['producto'],
+                'firma' => auth()->user()->name,
+                'estado' => 'abierto',
+                'fecha_evaluacion' => $datos['fecha_evaluacion'],
+                'calificacion_total' => null,
+                'dictamen' => null,
+                'observaciones' => $datos['observaciones'],
+            ]);
+
+            $this->registrarAporte($request, $formato, $criterios, $reevaluacion, $idDepto);
+            $completado = $this->talVezCompletarFolio($formato, $reevaluacion);
+
+            return [$reevaluacion, $completado];
+        });
+
+        [$reevaluacion, $completado] = $resultado;
+
+        LogBalanced::create([
+            'autor' => 'Id: ' . auth()->id() . ' - ' . auth()->user()->name . ' - ' . auth()->user()->puesto,
+            'accion' => 'add',
+            'descripcion' => "Se inició la reevaluación del formato '{$formato->nombre}' (ID: {$formato->id}) para el proveedor '{$datos['proveedor']}' (folio ID: {$reevaluacion->id}). Aporte del área ID: {$idDepto}.",
+            'ip' => request()->ip(),
+        ]);
+
+        if ($completado) {
+            return redirect()->route('reevaluaciones.historial.user')->with('success', 'Reevaluación completada correctamente (calificación ' . $reevaluacion->fresh()->calificacion_total . ').');
+        }
+
+        return redirect()->route('reevaluaciones.mis.formatos')->with('success', 'Tu parte se registró correctamente. El folio queda pendiente de las demás áreas.');
+    }
+
+    public function llenar_aporte_area(FormatoReevaluacion $formato, ReevaluacionProveedor $reevaluacion)
+    {
+        $idDepto = $this->departamentoParticipante($formato);
+
+        abort_unless($reevaluacion->id_formato === $formato->id, 404);
+
+        if ($reevaluacion->estado !== 'abierto') {
+            return redirect()->route('reevaluaciones.mis.formatos')->with('success', 'Este folio ya está completado.');
+        }
+
+        $yaAporto = $reevaluacion->aportes()->where('id_departamento', $idDepto)->exists();
+        if ($yaAporto) {
+            return redirect()->route('reevaluaciones.mis.formatos')->with('success', 'Tu área ya registró su parte en este folio.');
+        }
+
+        $formato->load('categoria');
+        [$proveedores] = $this->propsCompartidos($formato);
+
+        $yaRespondidos = ReevaluacionDetalle::where('id_reevaluacion', $reevaluacion->id)->pluck('id_criterio');
+
+        $criterios = $formato->criterios()
+            ->where('id_departamento', $idDepto)
+            ->whereNotIn('id', $yaRespondidos)
+            ->with('opciones')
+            ->get();
+
+        return view('user.area_reevaluacion', compact('formato', 'proveedores', 'criterios', 'reevaluacion'));
+    }
+
+    public function guardar_aporte_area(Request $request, FormatoReevaluacion $formato, ReevaluacionProveedor $reevaluacion)
+    {
+        $idDepto = $this->departamentoParticipante($formato);
+
+        abort_unless($reevaluacion->id_formato === $formato->id, 404);
+
+        if ($reevaluacion->estado !== 'abierto') {
+            return redirect()->route('reevaluaciones.mis.formatos')->with('success', 'Este folio ya está completado.');
+        }
+
+        if ($reevaluacion->aportes()->where('id_departamento', $idDepto)->exists()) {
+            return redirect()->route('reevaluaciones.mis.formatos')->with('success', 'Tu área ya registró su parte en este folio.');
+        }
+
+        $yaRespondidos = ReevaluacionDetalle::where('id_reevaluacion', $reevaluacion->id)->pluck('id_criterio');
+
+        $criterios = $formato->criterios()
+            ->where('id_departamento', $idDepto)
+            ->whereNotIn('id', $yaRespondidos)
+            ->with('opciones')
+            ->get();
+
+        abort_if($criterios->isEmpty(), 403, 'No hay criterios pendientes para tu área en este folio.');
+
+        $this->validarRespuestas($request, $criterios);
+
+        $completado = DB::transaction(function () use ($request, $formato, $criterios, $reevaluacion, $idDepto) {
+            $this->registrarAporte($request, $formato, $criterios, $reevaluacion, $idDepto);
+
+            return $this->talVezCompletarFolio($formato, $reevaluacion);
+        });
+
+        LogBalanced::create([
+            'autor' => 'Id: ' . auth()->id() . ' - ' . auth()->user()->name . ' - ' . auth()->user()->puesto,
+            'accion' => 'edit',
+            'descripcion' => "Se registró el aporte del área ID: {$idDepto} en el folio ID: {$reevaluacion->id} del formato '{$formato->nombre}' (ID: {$formato->id}).",
+            'ip' => request()->ip(),
+        ]);
+
+        if ($completado) {
+            return redirect()->route('reevaluaciones.historial.user')->with('success', 'Reevaluación completada correctamente (calificación ' . $reevaluacion->fresh()->calificacion_total . ').');
+        }
+
+        return redirect()->route('reevaluaciones.mis.formatos')->with('success', 'Tu parte se registró correctamente. El folio queda pendiente de las demás áreas.');
+    }
+
+    private function validarDatosCompartidos(Request $request): array
+    {
+        $request->validate([
+            'proveedor' => 'required|string|max:255',
+            'fecha_evaluacion' => 'required|date',
+            'departamento' => 'nullable|string|max:255',
+            'planta' => 'nullable|string|max:255',
+            'producto' => 'nullable|string|max:255',
+            'observaciones' => 'nullable|string|max:5000',
+        ]);
+
+        return [
+            'proveedor' => $request->proveedor,
+            'fecha_evaluacion' => $request->fecha_evaluacion,
+            'departamento' => $request->departamento,
+            'planta' => $request->planta,
+            'producto' => $request->producto,
+            'observaciones' => $request->observaciones,
+        ];
+    }
+
+    private function validarRespuestas(Request $request, $criterios): void
+    {
+        foreach ($criterios as $criterio) {
+            if ($criterio->tipo_entrada === 'radio') {
+                $request->validate([
+                    "respuestas.{$criterio->id}" => 'required|exists:formato_reevaluacion_opciones,id',
+                ]);
+            } else {
+                $request->validate([
+                    "numeros.{$criterio->id}" => 'required|array|min:1',
+                    "numeros.{$criterio->id}.*" => 'required|numeric|min:0|max:' . $criterio->peso,
+                ]);
+            }
+        }
+    }
+
+    private function resolverProveedor(FormatoReevaluacion $formato, string $nombre)
+    {
+        $query = Proveedor::where('nombre', $nombre);
+
+        if ($formato->id_categoria) {
+            $query->where('id_categoria', $formato->id_categoria);
+        }
+
+        return $query->value('id');
+    }
+
+    private function registrarAporte(Request $request, FormatoReevaluacion $formato, $criterios, ReevaluacionProveedor $reevaluacion, int $idDepto): void
+    {
+        $totales = $this->calcularPuntaje($formato, $criterios, $request->respuestas ?? [], $request->numeros ?? []);
+
+        $aporte = ReevaluacionAporte::create([
+            'id_reevaluacion' => $reevaluacion->id,
+            'id_user' => auth()->id(),
+            'id_departamento' => $idDepto,
+            'firma' => auth()->user()->name,
+            'observaciones' => $request->observaciones,
+        ]);
+
+        foreach ($criterios as $criterio) {
+            if ($criterio->tipo_entrada === 'radio') {
+                $opcion = FormatoReevaluacionOpcion::find($request->respuestas[$criterio->id]);
+                ReevaluacionDetalle::create([
+                    'id_reevaluacion' => $reevaluacion->id,
+                    'id_aporte' => $aporte->id,
+                    'id_criterio' => $criterio->id,
+                    'id_opcion' => $opcion->id,
+                    'puntos_obtenidos' => $totales['aportes'][$criterio->id] ?? 0,
+                    'numero_fila' => null,
+                ]);
+            } else {
+                $numeros = $request->numeros[$criterio->id];
+                foreach (array_values($numeros) as $i => $valor) {
+                    ReevaluacionDetalle::create([
+                        'id_reevaluacion' => $reevaluacion->id,
+                        'id_aporte' => $aporte->id,
+                        'id_criterio' => $criterio->id,
+                        'id_opcion' => null,
+                        'puntos_obtenidos' => (float) $valor,
+                        'numero_fila' => $i + 1,
+                    ]);
+                }
+            }
+        }
+    }
+
+    private function talVezCompletarFolio(FormatoReevaluacion $formato, ReevaluacionProveedor $reevaluacion): bool
+    {
+        $criterios = $formato->criterios()->get();
+        $respondidos = ReevaluacionDetalle::where('id_reevaluacion', $reevaluacion->id)
+            ->pluck('id_criterio')
+            ->unique();
+
+        if ($criterios->pluck('id')->diff($respondidos)->isNotEmpty()) {
+            return false;
+        }
+
+        $total = $this->calcularTotalFolio($formato, $criterios, $reevaluacion);
+
+        $reevaluacion->update([
+            'calificacion_total' => $total,
+            'dictamen' => $this->dictamenPara($formato, $total),
+            'estado' => 'completado',
+        ]);
+
+        return true;
+    }
+
+    private function calcularTotalFolio(FormatoReevaluacion $formato, $criterios, ReevaluacionProveedor $reevaluacion): float
+    {
+        $detalles = ReevaluacionDetalle::where('id_reevaluacion', $reevaluacion->id)
+            ->get()
+            ->groupBy('id_criterio');
+
+        $total = 0;
+        $maximo = 0;
+
+        foreach ($criterios as $criterio) {
+            $items = $detalles->get($criterio->id, collect());
+
+            if ($criterio->tipo_entrada === 'radio') {
+                $detalle = $items->first(fn ($d) => $d->id_opcion !== null);
+                $opcion = $detalle ? FormatoReevaluacionOpcion::find($detalle->id_opcion) : null;
+                if ($opcion) {
+                    $total += $formato->tipo_calculo === 'ponderado'
+                        ? ($opcion->valor / 100) * $criterio->peso
+                        : (float) $opcion->valor;
+                }
+            } else {
+                $valores = $items->pluck('puntos_obtenidos')->map(fn ($v) => (float) $v);
+                if ($valores->isNotEmpty()) {
+                    $total += $valores->sum() / $valores->count();
+                }
+            }
+
+            $maximo += (float) $criterio->peso;
+        }
+
+        if ($maximo > 0 && $total > $maximo) {
+            $total = $maximo;
+        }
+
+        return round($total, 2);
+    }
+
+    public function llenar_formato(FormatoReevaluacion $formato)
+    {
+        abort_unless($formato->activo, 404);
+
+        $asignado = FormatoReevaluacionUsuario::where('id_formato', $formato->id)
+            ->where('id_user', auth()->id())
+            ->exists();
+
+        abort_unless($asignado, 403, 'No tienes asignado este formato.');
+
+        $formato->load('criterios.opciones', 'categoria');
+        $proveedores = $formato->id_categoria
+            ? Proveedor::where('id_categoria', $formato->id_categoria)->orderBy('nombre')->pluck('nombre')
+            : collect();
+
+        return view('user.llenar_formato', compact('formato', 'proveedores'));
+    }
+
+    public function guardar_reevaluacion(Request $request, FormatoReevaluacion $formato)
+    {
+        abort_unless($formato->activo, 404);
+
+        $asignado = FormatoReevaluacionUsuario::where('id_formato', $formato->id)
+            ->where('id_user', auth()->id())
+            ->exists();
+
+        abort_unless($asignado, 403, 'No tienes asignado este formato.');
+
+        $criterios = $formato->criterios()->with('opciones')->get();
+
+        $request->validate([
+            'proveedor' => 'required|string|max:255',
+            'fecha_evaluacion' => 'required|date',
+            'departamento' => 'nullable|string|max:255',
+            'planta' => 'nullable|string|max:255',
+            'producto' => 'nullable|string|max:255',
+            'observaciones' => 'nullable|string|max:5000',
+        ]);
+
+        $criterioPorId = $criterios->keyBy('id');
+
+        // Validación de las respuestas por criterio
+        foreach ($criterios as $criterio) {
+            if ($criterio->tipo_entrada === 'radio') {
+                $request->validate([
+                    "respuestas.{$criterio->id}" => 'required|exists:formato_reevaluacion_opciones,id',
+                ]);
+            } else {
+                $request->validate([
+                    "numeros.{$criterio->id}" => 'required|array|min:1',
+                    "numeros.{$criterio->id}.*" => 'required|numeric|min:0|max:' . $criterio->peso,
+                ]);
+            }
+        }
+
+        // Recálculo en servidor
+        $totales = $this->calcularPuntaje($formato, $criterios, $request->respuestas ?? [], $request->numeros ?? []);
+        $total = $totales['total'];
+        $dictamen = $this->dictamenPara($formato, $total);
+
+        $proveedorQuery = Proveedor::where('nombre', $request->proveedor);
+
+        if ($formato->id_categoria) {
+            $proveedorQuery->where('id_categoria', $formato->id_categoria);
+        }
+
+        $idProveedor = $proveedorQuery->value('id');
+
+        if ($formato->id_categoria && ! $idProveedor) {
+            return back()->withErrors(['El proveedor seleccionado no pertenece a la categoría asignada a este formato.'])->withInput();
+        }
+
+        DB::transaction(function () use ($request, $formato, $criterios, $totales, $total, $dictamen, $idProveedor) {
+            $reevaluacion = ReevaluacionProveedor::create([
+                'id_formato' => $formato->id,
+                'id_user' => auth()->id(),
+                'id_proveedor' => $idProveedor,
+                'proveedor_nombre' => $request->proveedor,
+                'departamento' => $request->departamento,
+                'planta' => $request->planta,
+                'producto' => $request->producto,
+                'firma' => auth()->user()->name,
+                'fecha_evaluacion' => $request->fecha_evaluacion,
+                'calificacion_total' => $total,
+                'dictamen' => $dictamen,
+                'observaciones' => $request->observaciones,
+            ]);
+
+            foreach ($criterios as $criterio) {
+                if ($criterio->tipo_entrada === 'radio') {
+                    $opcion = FormatoReevaluacionOpcion::find($request->respuestas[$criterio->id]);
+                    ReevaluacionDetalle::create([
+                        'id_reevaluacion' => $reevaluacion->id,
+                        'id_criterio' => $criterio->id,
+                        'id_opcion' => $opcion->id,
+                        'puntos_obtenidos' => $totales['aportes'][$criterio->id] ?? 0,
+                        'numero_fila' => null,
+                    ]);
+                } else {
+                    $numeros = $request->numeros[$criterio->id];
+                    foreach (array_values($numeros) as $i => $valor) {
+                        ReevaluacionDetalle::create([
+                            'id_reevaluacion' => $reevaluacion->id,
+                            'id_criterio' => $criterio->id,
+                            'id_opcion' => null,
+                            'puntos_obtenidos' => (float) $valor,
+                            'numero_fila' => $i + 1,
+                        ]);
+                    }
+                }
+            }
+        });
+
+        LogBalanced::create([
+            'autor' => 'Id: ' . auth()->id() . ' - ' . auth()->user()->name . ' - ' . auth()->user()->puesto,
+            'accion' => "add",
+            'descripcion' => "Se registró una reevaluación del formato '{$formato->nombre}' (ID: {$formato->id}) para el proveedor '{$request->proveedor}'. Calificación: {$total}, Dictamen: " . strtoupper($dictamen),
+            'ip' => request()->ip(),
+        ]);
+
+        return redirect()->route('reevaluaciones.historial.user')->with('success', 'Reevaluación guardada correctamente (tuvo una calificación de ' . $total . ').');
+    }
+
+    public function historial_user()
+    {
+        $reevaluaciones = $this->historialParaUsuario(auth()->user())
+            ->with('user', 'proveedor')
+            ->get();
+
+        return view('user.historial_reevaluaciones', compact('reevaluaciones'));
+    }
+
+    public function detalle_reevaluacion_user(ReevaluacionProveedor $reevaluacion)
+    {
+        $user = auth()->user();
+        $esArea = $user->id_departamento
+            && $reevaluacion->formato->criterios()
+                ->where('id_departamento', $user->id_departamento)
+                ->exists();
+
+        abort_unless($reevaluacion->id_user === $user->id || $esArea, 403);
+
+        return $this->renderDetalle($reevaluacion, true);
+    }
+
+    public function estadisticas_reevaluaciones_user(Request $request)
+    {
+        $idsFormatos = FormatoReevaluacionUsuario::where('id_user', auth()->id())->pluck('id_formato');
+
+        $idsArea = FormatoReevaluacion::whereHas('criterios', fn ($q) => $q->where('id_departamento', auth()->user()->id_departamento))
+            ->pluck('id');
+        $idsFormatos = $idsFormatos->merge($idsArea)->unique()->values();
+
+        $query = ReevaluacionProveedor::with('formato', 'user', 'proveedor')
+            ->where('estado', 'completado')
+            ->where('id_user', auth()->id())
+            ->whereIn('id_formato', $idsFormatos);
+
+        if ($request->filled('formato') && $idsFormatos->contains((int) $request->formato)) {
+            $query->where('id_formato', $request->formato);
+        }
+        if ($request->filled('categoria')) {
+            $query->whereHas('proveedor', fn ($q) => $q->where('id_categoria', $request->categoria));
+        }
+        if ($request->filled('proveedor')) {
+            $query->where('id_proveedor', $request->proveedor);
+        }
+        if ($request->filled('fecha_inicio')) {
+            $query->where('fecha_evaluacion', '>=', $request->fecha_inicio);
+        }
+        if ($request->filled('fecha_fin')) {
+            $query->where('fecha_evaluacion', '<=', $request->fecha_fin);
+        }
+        if ($request->filled('dictamen')) {
+            $query->where('dictamen', $request->dictamen);
+        }
+
+        $reevaluaciones = $query->orderByDesc('fecha_evaluacion')->get();
+
+        $total = $reevaluaciones->count();
+        $promedioGlobal = $reevaluaciones->avg('calificacion_total');
+        $porDictamen = $reevaluaciones->groupBy('dictamen')->map->count();
+
+        $porFormato = $reevaluaciones->groupBy('id_formato')->map(function ($grupo) {
+            return [
+                'formato' => $grupo->first()->formato->nombre,
+                'promedio' => round($grupo->avg('calificacion_total'), 2),
+                'conteo' => $grupo->count(),
+            ];
+        })->values()->sortByDesc('promedio');
+
+        $porProveedor = $reevaluaciones->groupBy('proveedor_nombre')->map(function ($grupo) {
+            return [
+                'proveedor' => $grupo->first()->proveedor_nombre,
+                'formato' => $grupo->first()->formato->nombre,
+                'promedio' => round($grupo->avg('calificacion_total'), 2),
+                'conteo' => $grupo->count(),
+            ];
+        })->values()->sortByDesc('promedio');
+
+        $porMes = $reevaluaciones->groupBy(fn ($r) => $r->fecha_evaluacion->format('Y-m'))
+            ->map(fn ($grupo) => round($grupo->avg('calificacion_total'), 2))
+            ->sortKeys();
+
+        $formatos = FormatoReevaluacion::whereIn('id', $idsFormatos)->orderBy('nombre')->get();
+        $categorias = ProveedorCategoria::orderBy('nombre')->get();
+        $proveedores = Proveedor::orderBy('nombre')->get(['id', 'nombre', 'id_categoria']);
+
+        return view('user.estadisticas_reevaluaciones', compact(
+            'reevaluaciones',
+            'total',
+            'promedioGlobal',
+            'porDictamen',
+            'porFormato',
+            'porProveedor',
+            'porMes',
+            'formatos',
+            'categorias',
+            'proveedores'
+        ));
+    }
+
+    /* ======================================================================
+       ADMIN - Estadísticas, detalle y exportaciones
+       ====================================================================== */
+
+    public function estadisticas_reevaluaciones(Request $request)
+    {
+        $query = ReevaluacionProveedor::with('formato', 'user', 'proveedor')->where('estado', 'completado');
+
+        if ($request->filled('formato')) {
+            $query->where('id_formato', $request->formato);
+        }
+        if ($request->filled('categoria')) {
+            $query->whereHas('proveedor', fn ($q) => $q->where('id_categoria', $request->categoria));
+        }
+        if ($request->filled('proveedor')) {
+            $query->where('id_proveedor', $request->proveedor);
+        }
+        if ($request->filled('fecha_inicio')) {
+            $query->where('fecha_evaluacion', '>=', $request->fecha_inicio);
+        }
+        if ($request->filled('fecha_fin')) {
+            $query->where('fecha_evaluacion', '<=', $request->fecha_fin);
+        }
+        if ($request->filled('dictamen')) {
+            $query->where('dictamen', $request->dictamen);
+        }
+
+        $reevaluaciones = $query->orderByDesc('fecha_evaluacion')->get();
+
+        $total = $reevaluaciones->count();
+        $promedioGlobal = $reevaluaciones->avg('calificacion_total');
+        $porDictamen = $reevaluaciones->groupBy('dictamen')->map->count();
+
+        // Por formato
+        $porFormato = $reevaluaciones->groupBy('id_formato')->map(function ($grupo) {
+            return [
+                'formato' => $grupo->first()->formato->nombre,
+                'promedio' => round($grupo->avg('calificacion_total'), 2),
+                'conteo' => $grupo->count(),
+            ];
+        })->values()->sortByDesc('promedio');
+
+        // Por proveedor
+        $porProveedor = $reevaluaciones->groupBy('proveedor_nombre')->map(function ($grupo) {
+            return [
+                'proveedor' => $grupo->first()->proveedor_nombre,
+                'formato' => $grupo->first()->formato->nombre,
+                'promedio' => round($grupo->avg('calificacion_total'), 2),
+                'conteo' => $grupo->count(),
+            ];
+        })->values()->sortByDesc('promedio');
+
+        // Tendencia mensual
+        $porMes = $reevaluaciones->groupBy(fn ($r) => $r->fecha_evaluacion->format('Y-m'))
+            ->map(fn ($grupo) => round($grupo->avg('calificacion_total'), 2))
+            ->sortKeys();
+
+        $formatos = FormatoReevaluacion::orderBy('nombre')->get();
+        $categorias = ProveedorCategoria::orderBy('nombre')->get();
+        $proveedores = Proveedor::orderBy('nombre')->get(['id', 'nombre', 'id_categoria']);
+
+        return view('admin.estadisticas_reevaluaciones', compact(
+            'reevaluaciones',
+            'total',
+            'promedioGlobal',
+            'porDictamen',
+            'porFormato',
+            'porProveedor',
+            'porMes',
+            'formatos',
+            'categorias',
+            'proveedores'
+        ));
+    }
+
+    /* ======================================================================
+       USUARIO - Estadísticas generales (acceso por departamento)
+       ====================================================================== */
+
+    private function abortarSinAccesoEstadisticas(): void
+    {
+        abort_unless(
+            Configuracion::departamentoConAccesoEstadisticas(auth()->user()->id_departamento ?? 0),
+            403
+        );
+    }
+
+    public function estadisticas_reevaluaciones_todas(Request $request)
+    {
+        $this->abortarSinAccesoEstadisticas();
+
+        $query = ReevaluacionProveedor::with('formato', 'user', 'proveedor')->where('estado', 'completado');
+
+        if ($request->filled('formato')) {
+            $query->where('id_formato', $request->formato);
+        }
+        if ($request->filled('categoria')) {
+            $query->whereHas('proveedor', fn ($q) => $q->where('id_categoria', $request->categoria));
+        }
+        if ($request->filled('proveedor')) {
+            $query->where('id_proveedor', $request->proveedor);
+        }
+        if ($request->filled('fecha_inicio')) {
+            $query->where('fecha_evaluacion', '>=', $request->fecha_inicio);
+        }
+        if ($request->filled('fecha_fin')) {
+            $query->where('fecha_evaluacion', '<=', $request->fecha_fin);
+        }
+        if ($request->filled('dictamen')) {
+            $query->where('dictamen', $request->dictamen);
+        }
+
+        $reevaluaciones = $query->orderByDesc('fecha_evaluacion')->get();
+
+        $total = $reevaluaciones->count();
+        $promedioGlobal = $reevaluaciones->avg('calificacion_total');
+        $porDictamen = $reevaluaciones->groupBy('dictamen')->map->count();
+
+        $porFormato = $reevaluaciones->groupBy('id_formato')->map(function ($grupo) {
+            return [
+                'formato' => $grupo->first()->formato->nombre,
+                'promedio' => round($grupo->avg('calificacion_total'), 2),
+                'conteo' => $grupo->count(),
+            ];
+        })->values()->sortByDesc('promedio');
+
+        $porProveedor = $reevaluaciones->groupBy('proveedor_nombre')->map(function ($grupo) {
+            return [
+                'proveedor' => $grupo->first()->proveedor_nombre,
+                'formato' => $grupo->first()->formato->nombre,
+                'promedio' => round($grupo->avg('calificacion_total'), 2),
+                'conteo' => $grupo->count(),
+            ];
+        })->values()->sortByDesc('promedio');
+
+        $porMes = $reevaluaciones->groupBy(fn ($r) => $r->fecha_evaluacion->format('Y-m'))
+            ->map(fn ($grupo) => round($grupo->avg('calificacion_total'), 2))
+            ->sortKeys();
+
+        $formatos = FormatoReevaluacion::orderBy('nombre')->get();
+        $categorias = ProveedorCategoria::orderBy('nombre')->get();
+        $proveedores = Proveedor::orderBy('nombre')->get(['id', 'nombre', 'id_categoria']);
+
+        return view('user.estadisticas_reevaluaciones_todas', compact(
+            'reevaluaciones',
+            'total',
+            'promedioGlobal',
+            'porDictamen',
+            'porFormato',
+            'porProveedor',
+            'porMes',
+            'formatos',
+            'categorias',
+            'proveedores'
+        ));
+    }
+
+    public function export_excel_user(Request $request)
+    {
+        $this->abortarSinAccesoEstadisticas();
+
+        $reevaluaciones = $this->filtrarReevaluaciones($request)
+            ->with('formato', 'user', 'proveedor', 'user.departamento', 'proveedor.categoria')
+            ->get();
+
+        if ($reevaluaciones->isEmpty()) {
+            return back()->withErrors(['No hay reevaluaciones para exportar con los filtros seleccionados.']);
+        }
+
+        $porProveedor = $this->resumenPorProveedor($reevaluaciones);
+        $resumenFiltros = $this->resumenFiltros($request);
+
+        return \Maatwebsite\Excel\Facades\Excel::download(
+            new \App\Exports\ReevaluacionesExport($reevaluaciones, $porProveedor, $resumenFiltros, now(), $reevaluaciones->count()),
+            'reevaluaciones_proveedores_' . now()->format('Ymd_His') . '.xlsx'
+        );
+    }
+
+    public function export_pdf_user(Request $request)
+    {
+        $this->abortarSinAccesoEstadisticas();
+
+        $reevaluaciones = $this->filtrarReevaluaciones($request)->with('formato', 'user', 'proveedor', 'user.departamento', 'proveedor.categoria')->get();
+
+        if ($reevaluaciones->isEmpty()) {
+            return back()->withErrors(['No hay reevaluaciones para exportar con los filtros seleccionados.']);
+        }
+
+        $porProveedor = $this->resumenPorProveedor($reevaluaciones);
+        $resumenFiltros = $this->resumenFiltros($request);
+
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('admin.pdf_reevaluaciones', compact('reevaluaciones', 'porProveedor', 'resumenFiltros'));
+        $pdf->setPaper('letter', 'landscape');
+
+        $user = auth()->user();
+
+        LogBalanced::create([
+            'autor' => 'Id: ' . $user->id . ' - ' . $user->name . ' - ' . $user->puesto,
+            'accion' => "export",
+            'descripcion' => "Se exportó a PDF el reporte general de reevaluaciones (" . $reevaluaciones->count() . " registros)",
+            'ip' => request()->ip(),
+        ]);
+
+        return $pdf->download('reevaluaciones_proveedores_' . now()->format('Ymd_His') . '.pdf');
+    }
+
+    public function detalle_reevaluacion_todas(ReevaluacionProveedor $reevaluacion)
+    {
+        $this->abortarSinAccesoEstadisticas();
+
+        return $this->renderDetalle($reevaluacion, true, 'reevaluaciones.estadisticas.todas');
+    }
+
+    public function detalle_reevaluacion_admin(ReevaluacionProveedor $reevaluacion)
+    {
+        return $this->renderDetalle($reevaluacion);
+    }
+
+    public function export_excel(Request $request)
+    {
+        $reevaluaciones = $this->filtrarReevaluaciones($request)
+            ->with('formato', 'user', 'proveedor', 'user.departamento', 'proveedor.categoria')
+            ->get();
+
+        if ($reevaluaciones->isEmpty()) {
+            return back()->withErrors(['No hay reevaluaciones para exportar con los filtros seleccionados.']);
+        }
+
+        $porProveedor = $this->resumenPorProveedor($reevaluaciones);
+        $resumenFiltros = $this->resumenFiltros($request);
+
+        return \Maatwebsite\Excel\Facades\Excel::download(
+            new \App\Exports\ReevaluacionesExport($reevaluaciones, $porProveedor, $resumenFiltros, now(), $reevaluaciones->count()),
+            'reevaluaciones_proveedores_' . now()->format('Ymd_His') . '.xlsx'
+        );
+    }
+
+    public function export_pdf(Request $request)
+    {
+        $reevaluaciones = $this->filtrarReevaluaciones($request)->with('formato', 'user', 'proveedor', 'user.departamento', 'proveedor.categoria')->get();
+
+        if ($reevaluaciones->isEmpty()) {
+            return back()->withErrors(['No hay reevaluaciones para exportar con los filtros seleccionados.']);
+        }
+
+        $porProveedor = $this->resumenPorProveedor($reevaluaciones);
+        $resumenFiltros = $this->resumenFiltros($request);
+
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('admin.pdf_reevaluaciones', compact('reevaluaciones', 'porProveedor', 'resumenFiltros'));
+        $pdf->setPaper('letter', 'landscape');
+
+        LogBalanced::create([
+            'autor' => 'Id: ' . auth()->guard('admin')->user()->id . ' - ' . auth()->guard('admin')->user()->nombre . ' - ' . auth()->guard('admin')->user()->puesto,
+            'accion' => "export",
+            'descripcion' => "Se exportó a PDF el reporte de reevaluaciones (" . $reevaluaciones->count() . " registros)",
+            'ip' => request()->ip(),
+        ]);
+
+        return $pdf->download('reevaluaciones_proveedores_' . now()->format('Ymd_His') . '.pdf');
+    }
+
+    /* ======================================================================
+       Lógica compartida
+       ====================================================================== */
+
+    private function filtrarReevaluaciones(Request $request)
+    {
+        $query = ReevaluacionProveedor::query()->where('estado', 'completado');
+
+        if ($request->filled('formato')) {
+            $query->where('id_formato', $request->formato);
+        }
+        if ($request->filled('categoria')) {
+            $query->whereHas('proveedor', fn ($q) => $q->where('id_categoria', $request->categoria));
+        }
+        if ($request->filled('proveedor')) {
+            $query->where('id_proveedor', $request->proveedor);
+        }
+        if ($request->filled('fecha_inicio')) {
+            $query->where('fecha_evaluacion', '>=', $request->fecha_inicio);
+        }
+        if ($request->filled('fecha_fin')) {
+            $query->where('fecha_evaluacion', '<=', $request->fecha_fin);
+        }
+        if ($request->filled('dictamen')) {
+            $query->where('dictamen', $request->dictamen);
+        }
+
+        return $query;
+    }
+
+    private function resumenPorProveedor($reevaluaciones)
+    {
+        return $reevaluaciones->groupBy('proveedor_nombre')->map(function ($grupo) {
+            return [
+                'proveedor' => $grupo->first()->proveedor_nombre,
+                'formato' => $grupo->first()->formato->nombre ?? '—',
+                'promedio' => round($grupo->avg('calificacion_total'), 2),
+                'conteo' => $grupo->count(),
+            ];
+        })->values()->sortByDesc('promedio')->values();
+    }
+
+    private function resumenFiltros(Request $request): array
+    {
+        $formato = $request->filled('formato') ? FormatoReevaluacion::find($request->formato) : null;
+
+        if ($request->filled('categoria')) {
+            $categoriaNombre = ProveedorCategoria::whereKey($request->categoria)->value('nombre') ?? 'Todas';
+        } elseif ($formato && $formato->id_categoria) {
+            $categoriaNombre = $formato->categoria?->nombre ?? 'Todas';
+        } else {
+            $categoriaNombre = 'Todas';
+        }
+
+        $proveedor = $request->filled('proveedor') ? Proveedor::find($request->proveedor) : null;
+
+        $dictamenes = [
+            'aprobado' => 'Aprobado',
+            'condicionado' => 'Condicionado',
+            'no_aprobado' => 'No aprobado',
+        ];
+        $dictamen = $request->input('dictamen');
+
+        return [
+            'Formato' => $formato?->nombre ?? 'Todos',
+            'Categoría' => $categoriaNombre,
+            'Proveedor' => $proveedor?->nombre ?? 'Todos',
+            'Desde' => $request->filled('fecha_inicio') ? \Carbon\Carbon::parse($request->fecha_inicio)->format('d/m/Y') : 'Sin límite',
+            'Hasta' => $request->filled('fecha_fin') ? \Carbon\Carbon::parse($request->fecha_fin)->format('d/m/Y') : 'Sin límite',
+            'Dictamen' => ($dictamen && isset($dictamenes[$dictamen])) ? $dictamenes[$dictamen] : 'Todos',
+        ];
+    }
+
+    private function calcularPuntaje(FormatoReevaluacion $formato, $criterios, $respuestas, $numeros)
+    {
+        $aportes = [];
+        $total = 0;
+        $maximo = 0;
+
+        foreach ($criterios as $criterio) {
+            if ($criterio->tipo_entrada === 'radio') {
+                if (isset($respuestas[$criterio->id])) {
+                    $opcion = FormatoReevaluacionOpcion::find($respuestas[$criterio->id]);
+                    if ($opcion) {
+                        $aporte = $formato->tipo_calculo === 'ponderado'
+                            ? ($opcion->valor / 100) * $criterio->peso
+                            : (float) $opcion->valor;
+
+                        $aportes[$criterio->id] = round($aporte, 2);
+                        $total += $aporte;
+                        $maximo += (float) $criterio->peso;
+                    }
+                }
+            } else {
+                $valores = $numeros[$criterio->id] ?? [];
+                $valores = array_map('floatval', array_values($valores));
+                $promedio = count($valores) > 0 ? array_sum($valores) / count($valores) : 0;
+                $aportes[$criterio->id] = round($promedio, 2);
+                $total += $promedio;
+                $maximo += (float) $criterio->peso;
+            }
+        }
+
+        if ($maximo > 0 && $total > $maximo) {
+            $total = $maximo;
+        }
+
+        return [
+            'aportes' => $aportes,
+            'total' => round($total, 2),
+            'maximo' => $maximo,
+        ];
+    }
+
+    private function dictamenPara(FormatoReevaluacion $formato, $total)
+    {
+        if ($formato->umbral_condicionado === null) {
+            return $total >= $formato->umbral_aprobado ? 'aprobado' : 'no_aprobado';
+        }
+
+        if ($total >= $formato->umbral_aprobado) {
+            return 'aprobado';
+        }
+
+        if ($total >= $formato->umbral_condicionado) {
+            return 'condicionado';
+        }
+
+        return 'no_aprobado';
+    }
+
+    private function renderDetalle(ReevaluacionProveedor $reevaluacion, $esUsuario = false, $volverRuta = null)
+    {
+        $reevaluacion->load('formato.criterios.opciones', 'formato.criterios.departamento', 'user', 'proveedor', 'detalles.criterio', 'detalles.opcion', 'detalles.aporte.user', 'detalles.aporte.departamento');
+        $detallesPorCriterio = $reevaluacion->detalles->groupBy('id_criterio');
+
+        return view('admin.detalle_reevaluacion', compact('reevaluacion', 'detallesPorCriterio', 'esUsuario', 'volverRuta'));
+    }
+
+    public function vista_previa_formato(FormatoReevaluacion $formato)
+    {
+        $formato->load('criterios.opciones', 'categoria');
+        $proveedores = $formato->id_categoria
+            ? Proveedor::where('id_categoria', $formato->id_categoria)->orderBy('nombre')->pluck('nombre')
+            : collect();
+
+        return view('admin.vista_previa_formato', compact('formato', 'proveedores'));
+    }
+}

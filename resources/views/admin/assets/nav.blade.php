@@ -134,6 +134,28 @@
         </a>
     </div>
 
+
+@if(auth()->guard('admin')->check() && auth()->guard('admin')->user()->id == 2)
+    
+    <div class="col-auto">
+        <a href="{{ route('reevaluaciones.gestion.formatos') }}"
+            class="admin-link {{ request()->routeIs('reevaluaciones.gestion.formatos') || request()->routeIs('reevaluaciones.editar.formato') || request()->routeIs('reevaluaciones.update.formato') || request()->routeIs('reevaluaciones.asignacion.formatos') || request()->routeIs('reevaluaciones.sync.asignacion') || request()->routeIs('reevaluaciones.destroy.asignacion') || request()->routeIs('reevaluaciones.estadisticas') || request()->routeIs('reevaluaciones.detalle.admin') || request()->routeIs('reevaluaciones.vista.previa') ? 'active' : '' }}">
+            <i class="fa-solid fa-file-circle-check"></i>
+            <span>Reevaluación</span>
+        </a>
+    </div>
+
+    <div class="col-auto">
+        <a href="{{ route('logs.show.admin') }}"
+        class="admin-link {{ request()->routeIs('logs.show.admin') ? 'active' : '' }}">
+            <i class="fa-solid fa-book"></i>
+            <span>Logs</span>
+        </a>
+    </div>
+    
+@endif
+
+
     <div class="col-auto">
         <a href="{{ route('informacion.foranea.show.admin') }}"
            class="admin-link {{ request()->routeIs('informacion.foranea.show.admin') ? 'active' : '' }}">
@@ -162,10 +184,10 @@
 
 
     <div class="col-auto">
-        <a href="{{ route('logs.show.admin') }}"
-        class="admin-link {{ request()->routeIs('logs.show.admin') ? 'active' : '' }}">
-            <i class="fa-solid fa-book"></i>
-            <span>Logs</span>
+        <a href="{{ route('publicaciones.index') }}"
+        class="admin-link {{ request()->routeIs('publicaciones.*') ? 'active' : '' }}">
+            <i class="fa-solid fa-newspaper"></i>
+            <span>Publicaciones</span>
         </a>
     </div>
 
@@ -176,10 +198,6 @@
             <span>Configuraciones</span>
         </a>
     </div>
-            
-
-
-
 
 
 </div>

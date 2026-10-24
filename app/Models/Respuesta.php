@@ -8,7 +8,7 @@ class Respuesta extends Model
 {
 
     protected $table = "respuestas";
-    protected $fillable = ["respuesta", "id_pregunta", "id_cliente"];
+    protected $fillable = ["respuesta", "id_pregunta", "id_cliente", "created_at", "updated_at"];
 
 
 

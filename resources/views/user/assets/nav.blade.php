@@ -16,12 +16,12 @@
         </a>
     </div>
 
-    <div class="col-auto zoom_link {{ request()->routeIs('evaluaciones.show.user') ? 'link_selected' : '' }}">
+    {{-- <div class="col-auto zoom_link {{ request()->routeIs('evaluaciones.show.user') ? 'link_selected' : '' }}">
         <a href="{{route("evaluaciones.show.user")}}" class="btn btn-transparent text-white text-decoration-none fw-bold">
             <i class="fa-solid fa-user-check mx-1"></i>
             Evaluar Proveedor
         </a>
-    </div>
+    </div> --}}
 
     <div class="col-auto  zoom_link {{ request()->routeIs('cumplimiento.normativo.user') ? 'link_selected' : '' }}">
         <a href="{{route("cumplimiento.normativo.user")}}" class="btn btn-transparent text-white text-decoration-none fw-bold ">
@@ -39,19 +39,41 @@
         </a>
     </div>
 
+    <div class="col-auto zoom_link {{ request()->routeIs('reevaluaciones.mis.formatos') || request()->routeIs('reevaluaciones.llenar.formato') || request()->routeIs('reevaluaciones.historial.user') || request()->routeIs('reevaluaciones.detalle.user') ? 'link_selected' : '' }}">
+        <a href="{{route("reevaluaciones.mis.formatos")}}" class="btn btn-transparent text-white text-decoration-none fw-bold">
+            <i class="fa-solid fa-clipboard-check mx-1"></i>
+            Formatos de Reevaluación
+        </a>
+    </div>
+
+    <div class="col-auto zoom_link {{ request()->routeIs('reevaluaciones.estadisticas.user') ? 'link_selected' : '' }}">
+        <a href="{{route("reevaluaciones.estadisticas.user")}}" class="btn btn-transparent text-white text-decoration-none fw-bold">
+            <i class="fa-solid fa-chart-pie mx-1"></i>
+            Estadísticas de mis Reevaluaciones
+        </a>
+    </div>
+
+    @if (\App\Models\Configuracion::departamentoConAccesoEstadisticas(Auth::user()->id_departamento ?? 0))
+        <div class="col-auto zoom_link {{ request()->routeIs('reevaluaciones.estadisticas.todas') || request()->routeIs('reevaluaciones.detalle.todas') ? 'link_selected' : '' }}">
+            <a href="{{route("reevaluaciones.estadisticas.todas")}}" class="btn btn-transparent text-white text-decoration-none fw-bold">
+                <i class="fa-solid fa-chart-line mx-1"></i>
+                Estadísticas Generales de Reevaluación
+            </a>
+        </div>
+    @endif
 
 
 
     {{-- Esto e mostrara solo para ventas... --}}
+    {{-- ponerla solo visible para atencio al clientes --}}
+    <div class="col-auto  zoom_link {{ request()->routeIs('encuesta.clientes.user') ? 'link_selected' : '' }}">
+        <a href="{{route("encuesta.clientes.user")}}" class="btn btn-transparent text-white text-decoration-none fw-bold ">
+            <i class="fa-solid fa-users mx-1"></i>
+            Resultados Encuestas a Clientes 
+        </a>
+    </div>
     @if (Auth::user()->departamento->nombre == "Ventas")
-        {{-- ponerla solo visible para atencio al clientes --}}
-        <div class="col-auto  zoom_link {{ request()->routeIs('encuesta.clientes.user') ? 'link_selected' : '' }}">
-            <a href="{{route("encuesta.clientes.user")}}" class="btn btn-transparent text-white text-decoration-none fw-bold ">
-                <i class="fa-solid fa-users mx-1"></i>
-                Resultados Encuestas a Clientes 
-            </a>
-        </div>
-
+    
         <div class="col-auto  zoom_link {{ request()->routeIs('ver.encuestas.user') ? 'link_selected' : '' }}">
             <a href="{{route("ver.encuestas.user")}}" class="btn btn-transparent text-white text-decoration-none fw-bold ">
                 <i class="fa-solid fa-list-check"></i>

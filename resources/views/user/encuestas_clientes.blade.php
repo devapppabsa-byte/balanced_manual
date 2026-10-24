@@ -8,7 +8,7 @@
         <div class="col-12 col-sm-12 col-md-6 col-lg-10  py-4">
             <h2 class="text-white">
                 <i class="fa-regular fa-file-lines"></i>
-                {{Auth::user()->departamento->nombre}} - Cumplimiento Normativo
+                {{Auth::user()->departamento->nombre}} - Encuestas de Satisfacción del Cliente
             </h2>
             <h5 class="text-white fw-bold" id="fecha"></h5>
 
@@ -117,7 +117,7 @@
 
                             <tbody>
                                 @foreach ($encuestas as $encuesta)
-                                    <tr class="border-bottom">
+                                    <tr class="border-bottom fila-encuesta" data-href="{{route('encuesta.index.user', $encuesta->id)}}" tabindex="0" role="link" aria-label="Ver detalles de {{$encuesta->nombre}}">
 
                                         {{-- Nombre + descripción --}}
                                         <td class="ps-4">
@@ -219,4 +219,25 @@
     </div>
 </div>
 
+@endsection
+
+
+@section('scripts')
+<style>
+    tr.fila-encuesta { cursor: pointer; }
+</style>
+<script>
+document.addEventListener('click', function (e) {
+    var tr = e.target.closest('tr.fila-encuesta');
+    if (!tr || !tr.dataset.href) return;
+    if (e.target.closest('a, button')) return;
+    if (window.getSelection().toString()) return;
+    if (e.ctrlKey || e.metaKey || e.button === 1) { window.open(tr.dataset.href, '_blank'); return; }
+    window.location.href = tr.dataset.href;
+});
+document.addEventListener('keydown', function (e) {
+    var tr = e.target.closest && e.target.closest('tr.fila-encuesta');
+    if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); window.location.href = tr.dataset.href; }
+});
+</script>
 @endsection

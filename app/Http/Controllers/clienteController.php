@@ -213,6 +213,18 @@ public function contestar_encuesta(Request $request, Encuesta $encuesta){
 
 public function contestando_encuesta_user(Request $request, Encuesta $encuesta ){
 
+        $request->validate([
+            'cliente' => 'required|exists:clientes,id',
+            'modo_fecha' => 'required|in:hoy,elegir',
+            'fecha_respuesta' => 'required_if:modo_fecha,elegir|nullable|date|before_or_equal:today',
+        ]);
+
+        if ($request->modo_fecha === 'elegir') {
+            $fecha = Carbon::parse($request->fecha_respuesta)->setTimeFrom(Carbon::now());
+        } else {
+            $fecha = Carbon::now();
+        }
+
         $cliente = Cliente::find($request->cliente);
         $autor = 'Cliente ID: '.$cliente->id.' - '.$cliente->nombre;
    
@@ -222,7 +234,9 @@ public function contestando_encuesta_user(Request $request, Encuesta $encuesta )
         //Guardando los ID en las tabla auxiliar
         ClienteEncuesta::create([
             "id_cliente" => $cliente->id,
-            "id_encuesta" => $encuesta->id
+            "id_encuesta" => $encuesta->id,
+            "created_at" => $fecha,
+            "updated_at" => $fecha
         ]);
 
         $contador=0;
@@ -232,7 +246,9 @@ public function contestando_encuesta_user(Request $request, Encuesta $encuesta )
 
                 "respuesta" => $respuesta,
                 "id_pregunta" => $request->input('id')[$contador],
-                "id_cliente" => $cliente->id
+                "id_cliente" => $cliente->id,
+                "created_at" => $fecha,
+                "updated_at" => $fecha
 
             ]);
 
@@ -240,17 +256,54 @@ public function contestando_encuesta_user(Request $request, Encuesta $encuesta )
 
         }
         
+        $descripcion = "El cliente {$cliente->nombre} contesto la encuesta: {$encuesta->nombre}";
+        if ($request->modo_fecha === 'elegir') {
+            $descripcion .= ' (registrada con fecha ' . $fecha->format('d/m/Y') . ')';
+        }
+
         LogBalanced::create([
             'autor' => $autor,
             'accion' => "add",
-            'descripcion' => "El cliente {$cliente->nombre} contesto la encuesta: {$encuesta->nombre}",
+            'descripcion' => $descripcion,
             'ip' => request()->ip() 
         ]);
 
 
-        return back()->with('success', 'La encuesta fue contestada por '. $cliente->nombre.' ');
+return back()->with('success', 'La encuesta fue contestada por '. $cliente->nombre.' ');
 
-}
+    }
+
+    public function agregar_cliente_user(Request $request){
+
+        $autor = 'Id: '.auth()->user()->id.' - '.auth()->user()->name .' - '. (auth()->user()->puesto ?? '-');
+
+        $request->validate([
+            "id_cliente" => "required|unique:clientes,id_interno",
+            "nombre_cliente" => "required",
+            "correo_cliente" => "required",
+            "password_cliente" => "required",
+            "linea" => "required"
+        ]);
+
+        $cliente = Cliente::create([
+            "id_interno" => $request->id_cliente,
+            "nombre" => $request->nombre_cliente,
+            "linea" => $request->linea,
+            "password" => bcrypt($request->password_cliente),
+            "email" => $request->correo_cliente,
+            "telefono" => $request->telefono_cliente
+        ]);
+
+        LogBalanced::create([
+            'autor' => $autor,
+            'accion' => "add",
+            'descripcion' => "Se agrego al cliente : ".$cliente->nombre . "  con el id: ". $cliente->id,
+            'ip' => $request->ip()
+        ]);
+
+        return back()->with('success', 'El cliente fue agregado: '.$cliente->nombre)->with('nuevo_cliente_id', $cliente->id);
+
+    }
 
 
 

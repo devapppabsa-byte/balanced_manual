@@ -28,6 +28,10 @@ class Departamento extends Model
         return $this->hasMany(Encuesta::class, "id_departamento");
     }
 
+    public function encuestasVisibles(){
+        return $this->belongsToMany(Encuesta::class, 'encuesta_departamento', 'id_departamento', 'id_encuesta');
+    }
+
     public function aux_indicadores_foraneos(){
 
         return $this->hasMany(AuxIndicadorForaneo::class, "id_departamento");

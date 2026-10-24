@@ -190,6 +190,19 @@
                                                 <span class="badge bg-secondary bg-opacity-10 text-secondary">
                                                     {{$encuesta->departamento->nombre}}
                                                 </span>
+                                                @php
+                                                    $otrosVisores = $encuesta->departamentos->where('id', '!=', $encuesta->id_departamento);
+                                                @endphp
+                                                @if ($otrosVisores->isNotEmpty())
+                                                    <div class="mt-1">
+                                                        <small class="text-muted d-block" style="font-size: 0.7rem;">También pueden ver:</small>
+                                                        @foreach ($otrosVisores as $dep)
+                                                            <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25" style="font-size: 0.7rem;">
+                                                                {{ $dep->nombre }}
+                                                            </span>
+                                                        @endforeach
+                                                    </div>
+                                                @endif
                                             </td>
                                             <td class="text-center">
                                                 @php  
@@ -380,6 +393,27 @@
                             @if ($errors->first('departamento'))
                                 <div class="invalid-feedback d-block">
                                     {{ $errors->first('departamento') }}
+                                </div>
+                            @endif
+                        </div>
+
+                        <div class="col-12">
+                            <label for="departamentos_create" class="form-label fw-semibold">
+                                Departamentos que pueden ver los resultados
+                                <span class="text-danger">*</span>
+                            </label>
+                            <select name="departamentos[]" id="departamentos_create" multiple
+                                    class="form-select {{ $errors->first('departamentos') ? 'is-invalid' : '' }}" required>
+                                @foreach ($departamentos as $departamento)
+                                    <option value="{{$departamento->id}}" {{ collect(old('departamentos', []))->contains($departamento->id) ? 'selected' : '' }}>
+                                        {{$departamento->nombre}}
+                                    </option>
+                                @endforeach
+                            </select>
+                            <small class="text-muted">El departamento responsable siempre puede verla.</small>
+                            @if ($errors->first('departamentos'))
+                                <div class="invalid-feedback d-block">
+                                    {{ $errors->first('departamentos') }}
                                 </div>
                             @endif
                         </div>
@@ -629,6 +663,21 @@
                                     @endif
                                 </div>
                             </div>
+                            <div class="col-12">
+                                <label for="departamentos_edit{{$encuesta->id}}" class="form-label fw-semibold">
+                                    Departamentos que pueden ver los resultados
+                                    <span class="text-danger">*</span>
+                                </label>
+                                <select name="departamentos[]" id="departamentos_edit{{$encuesta->id}}" multiple
+                                        class="form-select {{ $errors->first('departamentos') ? 'is-invalid' : '' }}">
+                                    @foreach ($departamentos as $departamento)
+                                        <option value="{{$departamento->id}}" {{ in_array($departamento->id, old('departamentos', $encuesta->departamentos->pluck('id')->push($encuesta->id_departamento)->unique()->all())) ? 'selected' : '' }}>
+                                            {{$departamento->nombre}}
+                                        </option>
+                                    @endforeach
+                                </select>
+                                <small class="text-muted">El departamento responsable siempre puede verla.</small>
+                            </div>
                         </div>
                         <div class="modal-footer border-0 pt-4">
                             <button type="button" class="btn btn-outline-secondary" data-mdb-ripple-init data-mdb-dismiss="modal">
@@ -735,6 +784,26 @@
 
 
 @section('scripts')
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var opciones = {
+        removeItemButton: true,
+        placeholderValue: 'Selecciona departamentos',
+        searchPlaceholderValue: 'Buscar departamento...',
+        itemSelectText: ''
+    };
+
+    var crear = document.getElementById('departamentos_create');
+    if (crear) {
+        new Choices(crear, opciones);
+    }
+
+    document.querySelectorAll('[id^="departamentos_edit"]').forEach(function (el) {
+        new Choices(el, opciones);
+    });
+});
+</script>
 
 <script>
 const graficas_encuestas = @json($resultado_encuestas);

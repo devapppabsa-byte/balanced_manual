@@ -30,6 +30,12 @@
                     {{session('eliminado')}}
                 </div>
             @endif
+            @if (session('error'))
+                <div class="text-white fw-bold bad_notifications">
+                    <i class="fa fa-xmark-circle mx-2"></i>
+                    {{session('error')}}
+                </div>
+            @endif
             @if ($errors->any())
                 <div class="text-white fw-bold bad_notifications">
                     <i class="fa fa-xmark-circle mx-2"></i>
@@ -63,6 +69,10 @@
                         </p>
                     </div>
                     <div class="mt-2 mt-md-0 d-flex gap-2">
+                        <button class="btn btn-outline-primary" data-mdb-ripple-init data-mdb-modal-init data-mdb-target="#gestionar_categorias">
+                            <i class="fa-solid fa-tags me-2"></i>
+                            Categorías
+                        </button>
                         <button class="btn btn-danger" data-mdb-ripple-init data-mdb-modal-init data-mdb-target="#deleteAllProveedores">
                             <i class="fa-solid fa-trash me-2"></i>
                             Borrar todos
@@ -98,8 +108,8 @@
                                         <th style="min-width: 200px;">
                                             <small class="text-muted fw-semibold text-uppercase">Descripción</small>
                                         </th>
-                                        <th class="text-center" style="width: 180px;">
-                                            <small class="text-muted fw-semibold text-uppercase">Cumplimiento</small>
+                                        <th style="min-width: 160px;">
+                                            <small class="text-muted fw-semibold text-uppercase">Categoría</small>
                                         </th>
                                         <th class="text-center pe-4" style="width: 120px;">
                                             <small class="text-muted fw-semibold text-uppercase">Acciones</small>
@@ -131,7 +141,19 @@
                                                     {{ Str::limit($proveedor->descripcion, 80) }}
                                                 </small>
                                             </td>
-                                            <td class="text-center">
+                                            <td>
+                                                @if ($proveedor->categoria)
+                                                    <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25">
+                                                        <i class="fa-solid fa-tag me-1"></i>{{ $proveedor->categoria->nombre }}
+                                                    </span>
+                                                @else
+                                                    <span class="badge bg-light text-muted border">
+                                                        Sin categoría
+                                                    </span>
+                                                @endif
+                                            </td>
+
+                                            {{-- <td class="text-center">
                                                 @if (!$proveedor->evaluacion_proveedores->isEmpty())
                                                     @php
                                                         $contador = 0;
@@ -160,15 +182,18 @@
                                                         Sin evaluaciones
                                                     </span>
                                                 @endif
-                                            </td>
+                                            </td> --}}
+                                            
                                             <td class="text-center pe-4">
                                                 <div class="d-flex align-items-center justify-content-center gap-2">
-                                                    <a href="{{ route('detalle.evaluacion.proveedor', $proveedor->id) }}" 
-                                                       class="btn btn-sm btn-outline-primary" 
-                                                       data-mdb-tooltip-init 
-                                                       title="Ver detalles y gráficas">
-                                                        <i class="fa-solid fa-chart-pie"></i>
-                                                    </a>
+                                                    <button class="btn btn-sm btn-outline-primary"
+                                                            data-mdb-tooltip-init
+                                                            title="Editar {{$proveedor->nombre}}"
+                                                            data-mdb-ripple-init
+                                                            data-mdb-modal-init
+                                                            data-mdb-target="#edit_pro{{$proveedor->id}}">
+                                                        <i class="fa-solid fa-pen-to-square"></i>
+                                                    </button>
                                                     <button class="btn btn-sm btn-outline-danger" 
                                                             data-mdb-tooltip-init 
                                                             title="Eliminar {{$proveedor->nombre}}" 
@@ -301,6 +326,28 @@
                                 @endif
                             </div>
                         </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold" for="categoria_proveedor">
+                                Categoría
+                                <span class="text-danger">*</span>
+                            </label>
+                            <select class="form-select {{ $errors->first('categoria_proveedor') ? 'is-invalid' : '' }}"
+                                    id="categoria_proveedor"
+                                    name="categoria_proveedor"
+                                    required>
+                                <option value="">Seleccione una categoría...</option>
+                                @foreach ($categorias as $categoria)
+                                    <option value="{{ $categoria->id }}" @selected(old('categoria_proveedor') == $categoria->id)>
+                                        {{ $categoria->nombre }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            @if ($errors->first('categoria_proveedor'))
+                                <div class="invalid-feedback d-block">
+                                    {{ $errors->first('categoria_proveedor') }}
+                                </div>
+                            @endif
+                        </div>
                     </div>
                     <div class="modal-footer border-0 pt-4">
                         <button type="button" class="btn btn-outline-secondary" data-mdb-ripple-init data-mdb-dismiss="modal">
@@ -396,6 +443,149 @@
                         </button>
                     </div>
                 </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{-- Modales de Edición --}}
+@foreach ($proveedores as $proveedor)
+    <div class="modal fade" id="edit_pro{{$proveedor->id}}" tabindex="-1" aria-labelledby="editarProveedorLabel{{$proveedor->id}}" aria-hidden="true" data-mdb-backdrop="static">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg">
+                <div class="modal-header bg-primary text-white border-0 py-3">
+                    <h5 class="modal-title fw-bold" id="editarProveedorLabel{{$proveedor->id}}">
+                        <i class="fa-solid fa-pen-to-square me-2"></i>
+                        Editar Proveedor
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-mdb-ripple-init data-mdb-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body py-4">
+                    <form action="{{ route('proveedor.update', $proveedor->id) }}" method="post">
+                        @csrf
+                        @method('PATCH')
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <div class="form-outline" data-mdb-input-init>
+                                    <input type="text"
+                                           class="form-control"
+                                           id="edit_nombre_proveedor{{$proveedor->id}}"
+                                           name="nombre_proveedor"
+                                           value="{{ $proveedor->nombre }}"
+                                           required>
+                                    <label class="form-label" for="edit_nombre_proveedor{{$proveedor->id}}">
+                                        Nombre del Proveedor <span class="text-danger">*</span>
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <div class="form-outline" data-mdb-input-init>
+                                    <textarea class="form-control"
+                                              id="edit_descripcion_proveedor{{$proveedor->id}}"
+                                              name="descripcion_proveedor"
+                                              rows="4"
+                                              required>{{ $proveedor->descripcion }}</textarea>
+                                    <label class="form-label" for="edit_descripcion_proveedor{{$proveedor->id}}">
+                                        Descripción <span class="text-danger">*</span>
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-semibold" for="edit_categoria_proveedor{{$proveedor->id}}">
+                                    Categoría <span class="text-danger">*</span>
+                                </label>
+                                <select class="form-select"
+                                        id="edit_categoria_proveedor{{$proveedor->id}}"
+                                        name="categoria_proveedor"
+                                        required>
+                                    <option value="">Seleccione una categoría...</option>
+                                    @foreach ($categorias as $categoria)
+                                        <option value="{{ $categoria->id }}" @selected($proveedor->id_categoria == $categoria->id)>
+                                            {{ $categoria->nombre }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        </div>
+                        <div class="modal-footer border-0 pt-4">
+                            <button type="button" class="btn btn-outline-secondary" data-mdb-ripple-init data-mdb-dismiss="modal">
+                                Cancelar
+                            </button>
+                            <button type="submit" class="btn btn-primary" data-mdb-ripple-init>
+                                <i class="fa-solid fa-save me-2"></i>
+                                Guardar cambios
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+@endforeach
+
+{{-- Modal Gestionar Categorías --}}
+<div class="modal fade" id="gestionar_categorias" tabindex="-1" aria-labelledby="gestionarCategoriasLabel" aria-hidden="true" data-mdb-backdrop="static">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header bg-primary text-white border-0 py-3">
+                <h5 class="modal-title fw-bold" id="gestionarCategoriasLabel">
+                    <i class="fa-solid fa-tags me-2"></i>
+                    Gestionar categorías de proveedores
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-mdb-ripple-init data-mdb-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body py-4">
+                <form action="{{ route('categoria.store') }}" method="post" class="row g-2 align-items-end mb-4">
+                    @csrf
+                    <div class="col-12 col-md-8">
+                        <label class="form-label fw-semibold">Nueva categoría <span class="text-danger">*</span></label>
+                        <input type="text" name="nombre_categoria" class="form-control" maxlength="255" placeholder="Ej. Fletes, Insumos, Servicios..." required>
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <button type="submit" class="btn btn-primary w-100" data-mdb-ripple-init>
+                            <i class="fa-solid fa-plus me-1"></i>Agregar categoría
+                        </button>
+                    </div>
+                </form>
+
+                <hr>
+
+                @if ($categorias->isEmpty())
+                    <p class="text-muted text-center mb-0">
+                        <i class="fa-solid fa-tags d-block mb-2" style="font-size: 2rem; opacity: 0.3;"></i>
+                        Aún no hay categorías registradas.
+                    </p>
+                @else
+                    <div class="list-group list-group-flush">
+                        @foreach ($categorias as $categoria)
+                            <div class="list-group-item px-0 py-3">
+                                <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+                                    <form action="{{ route('categoria.update', $categoria->id) }}" method="post" class="d-flex align-items-center gap-2 flex-grow-1">
+                                        @csrf
+                                        @method('PATCH')
+                                        <input type="text" name="nombre_categoria" class="form-control form-control-sm" style="max-width: 280px;" value="{{ $categoria->nombre }}" required>
+                                        <button type="submit" class="btn btn-sm btn-outline-primary" data-mdb-tooltip-init title="Guardar nombre">
+                                            <i class="fa-solid fa-floppy-disk"></i>
+                                        </button>
+                                    </form>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="badge bg-secondary bg-opacity-10 text-secondary border">
+                                            {{ $categoria->proveedores_count }} proveedor{{ $categoria->proveedores_count == 1 ? '' : 'es' }}
+                                        </span>
+                                        <form action="{{ route('categoria.delete', $categoria->id) }}" method="post" class="d-inline"
+                                              onsubmit="return confirm('¿Eliminar la categoría \'{{ $categoria->nombre }}\'?');">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" data-mdb-tooltip-init title="Eliminar categoría">
+                                                <i class="fa-solid fa-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
             </div>
         </div>
     </div>

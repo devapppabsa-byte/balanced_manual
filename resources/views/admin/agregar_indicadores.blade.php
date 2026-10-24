@@ -818,6 +818,18 @@
                             </div>                                
                         </div>
 
+                        <div class="col-12 mt-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="mostrar_grafica_pie" id="mostrar_grafica_pie_create" value="1" {{ old('mostrar_grafica_pie') ? 'checked' : '' }}>
+                                <label class="form-check-label fw-bold" for="mostrar_grafica_pie_create">
+                                    <i class="fa-solid fa-chart-pie me-1"></i>Mostrar grafica de pie
+                                </label>
+                            </div>
+                            <div class="alert alert-warning py-2 small mb-0 mt-2" role="alert">
+                                <i class="fa-solid fa-triangle-exclamation me-1"></i>¡Ojo con el pastel! La gráfica de pie reparte el 100% entre los campos marcados como <strong>final</strong> y <strong>referencia</strong>: si no suman 100%, los porcentajes salen chuecos y el pastel no cuadra. Revísalos antes de activar.
+                            </div>
+                        </div>
+
                     </div>
 
                 </div>
@@ -1027,6 +1039,18 @@
                                 <input class="form-check-input" name="indicador_variacion_edit" type="checkbox" role="switch" id="flexSwitchCheckDefault" {{ $indicador->variacion === "on" ? 'checked' : '' }} />
                                 <label class="form-check-label" for="flexSwitchCheckDefault">Variación</label>
                                 </div>                                
+                            </div>
+                        </div>
+
+                        <div class="col-12 mt-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="mostrar_grafica_pie" id="mostrar_grafica_pie_edit{{$indicador->id}}" value="1" {{ (old('mostrar_grafica_pie', $indicador->mostrar_grafica_pie)) ? 'checked' : '' }}>
+                                <label class="form-check-label fw-bold" for="mostrar_grafica_pie_edit{{$indicador->id}}">
+                                    <i class="fa-solid fa-chart-pie me-1"></i>Mostrar grafica de pie
+                                </label>
+                            </div>
+                            <div class="alert alert-warning py-2 small mb-0 mt-2" role="alert">
+                                <i class="fa-solid fa-triangle-exclamation me-1"></i>¡Ojo con el pastel! La gráfica de pie reparte el 100% entre los campos marcados como <strong>final</strong> y <strong>referencia</strong>: si no suman 100%, los porcentajes salen chuecos y el pastel no cuadra. Revísalos antes de activar.
                             </div>
                         </div>
 

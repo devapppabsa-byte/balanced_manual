@@ -49,13 +49,13 @@ class encuestaController extends Controller
                 ->join('clientes', 'respuestas.id_cliente', '=', 'clientes.id')
                 ->where('preguntas.id_encuesta', $encuesta->id)
                 ->where('preguntas.cuantificable', 1)
-                ->groupBy('clientes.id', 'clientes.nombre', 'respuestas.created_at')
+                ->groupBy('clientes.id', 'clientes.nombre', DB::raw('DATE(respuestas.created_at)'))
                 ->select(
                     'clientes.nombre as cliente',
-                    DB::raw('respuestas.created_at as momento'),
+                    DB::raw('DATE(respuestas.created_at) as momento'),
                     DB::raw('AVG(respuestas.respuesta) as puntuacion')
                 )
-                ->orderBy('respuestas.created_at', 'desc')
+                ->orderBy('momento', 'desc')
                 ->get();
 
             $labels  = $resultados->map(fn($r) => $r->cliente . ' (' . Carbon::parse($r->momento)->translatedFormat('d/m/y') . ')');
@@ -70,15 +70,21 @@ class encuestaController extends Controller
         $labels_s1  = $semestre1->map(fn($r) => $r->cliente . ' (' . Carbon::parse($r->momento)->translatedFormat('d/m/y') . ')')->values();
         $valores_s1 = $semestre1->pluck('puntuacion')->map(fn($v) => round($v, 2))->values();
         $total_s1   = $semestre1->count();
+        $clientes_s1 = $semestre1->pluck('cliente')->unique()->count();
+        $promedio_s1 = $total_s1 > 0 ? round($semestre1->avg('puntuacion'), 2) : 0;
+        $pct_s1      = round($promedio_s1 * 10, 1);
 
         $labels_s2  = $semestre2->map(fn($r) => $r->cliente . ' (' . Carbon::parse($r->momento)->translatedFormat('d/m/y') . ')')->values();
         $valores_s2 = $semestre2->pluck('puntuacion')->map(fn($v) => round($v, 2))->values();
         $total_s2   = $semestre2->count();
+        $clientes_s2 = $semestre2->pluck('cliente')->unique()->count();
+        $promedio_s2 = $total_s2 > 0 ? round($semestre2->avg('puntuacion'), 2) : 0;
+        $pct_s2      = round($promedio_s2 * 10, 1);
 
 
 
 
-        return view('admin.gestionar_preguntas', compact('encuesta', 'preguntas', 'existe', 'clientes', 'contestaciones', 'labels', 'valores', 'labels_s1', 'valores_s1', 'total_s1', 'labels_s2', 'valores_s2', 'total_s2'));
+        return view('admin.gestionar_preguntas', compact('encuesta', 'preguntas', 'existe', 'clientes', 'contestaciones', 'labels', 'valores', 'labels_s1', 'valores_s1', 'total_s1', 'clientes_s1', 'promedio_s1', 'pct_s1', 'labels_s2', 'valores_s2', 'total_s2', 'clientes_s2', 'promedio_s2', 'pct_s2'));
 
     }
 
@@ -113,6 +119,8 @@ class encuestaController extends Controller
             "meta_esperada" => $request->meta_esperada_encuesta,
             "autor" => $autor." - ".$puesto      
         ]);
+
+        $encuesta->departamentos()->sync([$departamento->id]);
 
 
 
@@ -152,22 +160,40 @@ class encuestaController extends Controller
             "descripcion_encuesta" => "required",
             "ponderacion_encuesta" => "required",
             "meta_esperada_encuesta" => "required",
-            "meta_minima_encuesta" => "required"
+            "meta_minima_encuesta" => "required",
+            "departamento" => "required|exists:departamentos,id",
+            "departamentos" => "required|array|min:1",
+            "departamentos.*" => "exists:departamentos,id"
 
         ]);
 
 
-       $encuesta = Encuesta::create([
+       $departamentos = collect($request->departamentos)
+            ->push($request->departamento)
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
 
-            "nombre" => $request->nombre_encuesta,
-            "descripcion" => $request->descripcion_encuesta,
-            "id_departamento" => $request->departamento,
-            "ponderacion" => $request->ponderacion_encuesta,
-            "meta_minima" => $request->meta_minima_encuesta,
-            "meta_esperada" => $request->meta_esperada_encuesta,
-            "autor" => $autor." - ".$puesto     
+       $encuesta = DB::transaction(function () use ($request, $autor, $puesto, $departamentos) {
 
-        ]);
+            $encuesta = Encuesta::create([
+
+                "nombre" => $request->nombre_encuesta,
+                "descripcion" => $request->descripcion_encuesta,
+                "id_departamento" => $request->departamento,
+                "ponderacion" => $request->ponderacion_encuesta,
+                "meta_minima" => $request->meta_minima_encuesta,
+                "meta_esperada" => $request->meta_esperada_encuesta,
+                "autor" => $autor." - ".$puesto     
+
+            ]);
+
+            $encuesta->departamentos()->sync($departamentos);
+
+            return $encuesta;
+
+       });
 
 
         LogBalanced::create([
@@ -219,7 +245,9 @@ class encuestaController extends Controller
             "descripcion_encuesta_edit" => "required",
             "ponderacion_encuesta_edit" => "required",
             'meta_minima_encuesta_edit' => "required",
-            'meta_esperada_encuesta_edit' => "required"
+            'meta_esperada_encuesta_edit' => "required",
+            "departamentos" => "nullable|array",
+            "departamentos.*" => "exists:departamentos,id"
 
         ]);
 
@@ -250,6 +278,17 @@ class encuestaController extends Controller
             "meta_esperada" => $request->meta_esperada_encuesta_edit
 
         ]);
+
+        if ($request->has('departamentos')) {
+            $departamentos = collect($request->departamentos)
+                ->push($encuesta->id_departamento)
+                ->map(fn ($id) => (int) $id)
+                ->unique()
+                ->values()
+                ->all();
+
+            $encuesta->departamentos()->sync($departamentos);
+        }
 
 
 
@@ -352,7 +391,7 @@ class encuestaController extends Controller
 
 
 
-    $encuestas = Encuesta::with(['departamento', 'preguntas', 'respuestas'])->whereBetween('created_at', [$inicio, $fin])->withExists('respuestas as tiene_respuestas')->get();
+    $encuestas = Encuesta::with(['departamento', 'departamentos', 'preguntas', 'respuestas'])->whereBetween('created_at', [$inicio, $fin])->withExists('respuestas as tiene_respuestas')->get();
 
 
     $departamentos = Departamento::get();
