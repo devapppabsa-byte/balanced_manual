@@ -198,10 +198,17 @@
                         <i class="fa-solid fa-list-check text-primary me-2"></i>
                         Criterios del formato
                     </h6>
-                    <span class="badge {{ $sumaOk ? 'bg-success' : 'bg-danger' }} px-3 py-2">
-                        <i class="fa-solid {{ $sumaOk ? 'fa-check' : 'fa-triangle-exclamation' }} me-1"></i>
-                        Total: {{ rtrim(rtrim(number_format($sumaCriterios, 2, '.', ''), '0'), '.') }}%
-                    </span>
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <span class="badge {{ $sumaOk ? 'bg-success' : 'bg-danger' }} px-3 py-2">
+                            <i class="fa-solid {{ $sumaOk ? 'fa-check' : 'fa-triangle-exclamation' }} me-1"></i>
+                            Total: {{ rtrim(rtrim(number_format($sumaCriterios, 2, '.', ''), '0'), '.') }}%
+                        </span>
+                        @if (!$formato->criterios->isEmpty())
+                            <button type="submit" form="criteriosBulkForm" class="btn btn-primary btn-sm">
+                                <i class="fa-solid fa-floppy-disk me-1"></i>Guardar pesos
+                            </button>
+                        @endif
+                    </div>
                 </div>
 
                 <div class="card-body border-bottom bg-light">
@@ -221,6 +228,7 @@
                                 <option value="radio" @selected(old('tipo_entrada', 'radio') === 'radio')>Opciones (radio)</option>
                                 <option value="numero" @selected(old('tipo_entrada') === 'numero')>Numérico</option>
                             </select>
+                            <small class="text-muted">FO/GP/CP/005/18 fuerza valor único 1–100.</small>
                         </div>
                         <div class="col-4 col-md-2">
                             <label class="form-label fw-semibold small">Área</label>
@@ -263,18 +271,24 @@
                                         <tr class="border-bottom">
                                             <td class="ps-4"><span class="badge bg-primary rounded-pill">{{ $loop->iteration }}</span></td>
                                             <td>
-                                                <small class="fw-semibold d-block">{{ $criterio->nombre }}</small>
+                                                <input type="hidden" form="criteriosBulkForm" name="criterios[{{ $criterio->id }}][id]" value="{{ $criterio->id }}">
+                                                <span class="fw-semibold d-block">{{ $criterio->concepto }}</span>
                                                 @if ($criterio->opciones->isNotEmpty())
-                                                    <small class="text-muted d-block">
-                                                        Opciones: {{ $criterio->opciones->pluck('nombre')->implode(' | ') }}
+                                                    <small class="text-muted d-block mt-1">
+                                                        Opciones: {{ $criterio->opciones->map(fn($o) => $o->es_no_aplica ? 'N/A' : $o->etiqueta)->implode(' | ') }}
                                                     </small>
                                                 @elseif ($criterio->tipo_entrada === 'numero')
-                                                    <small class="text-muted d-block">Entrada numérica (filas variables)</small>
+                                                    @php
+                                                        $esCapturaUnicaAdminTbl2 = method_exists($formato, 'capturaNumeroUnico') ? $formato->capturaNumeroUnico($criterio) : ($formato->codigo === 'FO/GP/CP/005/18' && $criterio->tipo_entrada === 'numero');
+                                                    @endphp
+                                                    <small class="text-muted d-block mt-1">{{ $esCapturaUnicaAdminTbl2 ? 'Entrada numérica (valor único 1–100)' : 'Entrada numérica (filas variables)' }}</small>
                                                 @else
-                                                    <small class="text-muted d-block">Sin opciones</small>
+                                                    <small class="text-muted d-block mt-1">Sin opciones</small>
                                                 @endif
                                             </td>
-                                            <td class="text-center"><span class="badge bg-dark bg-opacity-10 text-dark">{{ $criterio->peso }}</span></td>
+                                            <td class="text-center">
+                                                <input type="number" form="criteriosBulkForm" name="criterios[{{ $criterio->id }}][peso]" step="0.01" min="0.01" max="100" class="form-control form-control-sm text-center mx-auto" style="max-width: 90px;" value="{{ old('criterios.'.$criterio->id.'.peso', $criterio->peso) }}" required>
+                                            </td>
                                             <td class="text-center">
                                                 <span class="badge {{ $criterio->tipo_entrada === 'radio' ? 'bg-info bg-opacity-10 text-info' : 'bg-warning bg-opacity-10 text-warning' }}">
                                                     {{ $criterio->tipo_entrada === 'radio' ? 'Radio / escala' : 'Numérico' }}
@@ -296,7 +310,7 @@
                                                         </button>
                                                     @endif
                                                     <button type="button" class="btn btn-outline-primary" title="Editar criterio"
-                                                            data-bs-toggle="modal" data-bs-target="#modalCriterio{{ $criterio->id }}">
+                                                            data-mdb-ripple-init data-mdb-modal-init data-mdb-target="#modalCriterio{{ $criterio->id }}">
                                                         <i class="fa-solid fa-pen-to-square"></i>
                                                     </button>
                                                     <form method="POST" action="{{ route('reevaluaciones.criterio.destroy', [$formato->id, $criterio->id]) }}"
@@ -330,10 +344,14 @@
                                                                               class="d-flex align-items-center gap-2 flex-wrap">
                                                                             @csrf
                                                                             @method('PATCH')
-                                                                            <input type="text" name="etiqueta" class="form-control form-control-sm" style="max-width: 180px;"
+                                                                            <input type="text" name="etiqueta" class="form-control form-control-sm" style="max-width: 150px;"
                                                                                    value="{{ old('etiqueta.' . $opcion->id, $opcion->etiqueta) }}" required>
-                                                                            <input type="number" name="valor" step="0.01" min="0" max="100" class="form-control form-control-sm text-center" style="max-width: 90px;"
-                                                                                   value="{{ old('valor.' . $opcion->id, $opcion->valor) }}" required>
+                                                                            <input type="number" name="valor" step="0.01" min="0" max="100" class="form-control form-control-sm text-center" style="max-width: 80px;"
+                                                                                   value="{{ old('valor.' . $opcion->id, $opcion->es_no_aplica ? 0 : $opcion->valor) }}" {{ $opcion->es_no_aplica ? 'readonly' : '' }} required>
+                                                                            <div class="form-check form-check-inline m-0">
+                                                                                <input class="form-check-input" type="checkbox" name="es_no_aplica" value="1" id="na-up-{{ $opcion->id }}" {{ $opcion->es_no_aplica ? 'checked' : '' }} onchange="var v=this.form.querySelector('input[name=valor]'); v.readOnly=this.checked; if(this.checked)v.value=0;">
+                                                                                <label class="form-check-label small" for="na-up-{{ $opcion->id }}">N/A</label>
+                                                                            </div>
                                                                             <button type="submit" class="btn btn-sm btn-outline-primary" title="Guardar opción">
                                                                                 <i class="fa-solid fa-floppy-disk"></i>
                                                                             </button>
@@ -353,17 +371,23 @@
                                                             <form method="POST" action="{{ route('reevaluaciones.opcion.store', [$formato->id, $criterio->id]) }}"
                                                                   class="row g-2 align-items-end">
                                                                 @csrf
-                                                                <div class="col-5 col-md-4">
+                                                                <div class="col-4 col-md-3">
                                                                     <label class="form-label small fw-semibold">Nueva etiqueta</label>
                                                                     <input type="text" name="etiqueta" class="form-control form-control-sm" maxlength="60" required>
                                                                 </div>
-                                                                <div class="col-4 col-md-3">
+                                                                <div class="col-3 col-md-2">
                                                                     <label class="form-label small fw-semibold">Valor</label>
                                                                     <input type="number" name="valor" step="0.01" min="0" max="100" class="form-control form-control-sm" required>
                                                                 </div>
-                                                                <div class="col-3 col-md-3">
+                                                                <div class="col-3 col-md-3 d-flex align-items-center">
+                                                                    <div class="form-check">
+                                                                        <input class="form-check-input" type="checkbox" name="es_no_aplica" value="1" id="na-store-{{ $criterio->id }}" onchange="var v=this.form.querySelector('input[name=valor]'); v.readOnly=this.checked; if(this.checked)v.value=0;">
+                                                                        <label class="form-check-label small" for="na-store-{{ $criterio->id }}">N/A</label>
+                                                                    </div>
+                                                                </div>
+                                                                <div class="col-2 col-md-3">
                                                                     <button type="submit" class="btn btn-sm btn-outline-primary w-100">
-                                                                        <i class="fa-solid fa-plus me-1"></i>Opción
+                                                                        <i class="fa-solid fa-plus me-1"></i>Agregar
                                                                     </button>
                                                                 </div>
                                                             </form>
@@ -374,10 +398,17 @@
                                         @endif
                                     @endforeach
                                 </tbody>
-                            </table>
-                        </div>
+                    </table>
+                </div>
 
-                        @foreach ($formato->criterios as $criterio)
+                @if (!$formato->criterios->isEmpty())
+                    <form id="criteriosBulkForm" method="POST" action="{{ route('reevaluaciones.criterios.bulk', $formato->id) }}">
+                        @csrf
+                        @method('PATCH')
+                    </form>
+                @endif
+
+                @foreach ($formato->criterios as $criterio)
                             <div class="modal fade" id="modalCriterio{{ $criterio->id }}" tabindex="-1" aria-hidden="true">
                                 <div class="modal-dialog modal-dialog-centered">
                                     <form class="modal-content" method="POST" action="{{ route('reevaluaciones.criterio.update', [$formato->id, $criterio->id]) }}">
@@ -387,9 +418,12 @@
                                             <h6 class="modal-title fw-bold">
                                                 <i class="fa-solid fa-pen-to-square me-2 text-primary"></i>Editar criterio #{{ $criterio->posicion }}
                                             </h6>
-                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                                            <button type="button" class="btn-close" data-mdb-ripple-init data-mdb-dismiss="modal" aria-label="Cerrar"></button>
                                         </div>
                                         <div class="modal-body">
+                                            <div class="mb-2">
+                                                <small class="text-muted">El peso se edita desde la tabla. Aquí puedes editar nombre, tipo y área.</small>
+                                            </div>
                                             <div class="mb-3">
                                                 <label class="form-label fw-semibold">Concepto a verificar <span class="text-danger">*</span></label>
                                                 <input type="text" name="concepto" class="form-control" value="{{ old('concepto', $criterio->concepto) }}" maxlength="255" required>
@@ -397,7 +431,8 @@
                                             <div class="row g-3">
                                                 <div class="col-6">
                                                     <label class="form-label fw-semibold">Peso (%) <span class="text-danger">*</span></label>
-                                                    <input type="number" name="peso" step="0.01" min="0.01" max="100" class="form-control" value="{{ old('peso', $criterio->peso) }}" required>
+                                                    <input type="number" name="peso" step="0.01" min="0.01" max="100" class="form-control" value="{{ old('peso', $criterio->peso) }}" readonly required>
+                                                    <div class="form-text">Se edita desde la tabla.</div>
                                                 </div>
                                                 <div class="col-6">
                                                     <label class="form-label fw-semibold">Tipo <span class="text-danger">*</span></label>
@@ -419,7 +454,7 @@
                                             </div>
                                         </div>
                                         <div class="modal-footer">
-                                            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                            <button type="button" class="btn btn-outline-secondary" data-mdb-ripple-init data-mdb-dismiss="modal">Cancelar</button>
                                             <button type="submit" class="btn btn-primary">
                                                 <i class="fa-solid fa-floppy-disk me-1"></i>Guardar
                                             </button>

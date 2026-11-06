@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FO/GP/CP/005/05 - Reevaluación de Proveedores</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap');
+    
+    body {
+      font-family: 'Roboto', sans-serif;
+      background-color: #f3f4f6;
+      color: #1f2937;
+    }
+
+    /* Standard Document Table Styling */
+    .iso-border {
+      border: 1.5px solid #000;
+    }
+    .iso-border-thin {
+      border: 1px solid #000;
+    }
+    
+    /* Interactive radio selection styling */
+    .radio-row {
+      transition: background-color 0.15s ease-in-out;
+    }
+    .radio-row:hover {
+      background-color: #f0fdf4;
+    }
+    
+    /* Custom Signature Canvas */
+    canvas#signature-pad {
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    /* Print Optimization Rules */
+    @media print {
+      body {
+        background-color: #ffffff !important;
+        color: #000000 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-container {
+        box-shadow: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        max-width: 100% !important;
+        width: 100% !important;
+      }
+      /* Ensure precise table print borders */
+      table, td, th {
+        border-color: #000000 !important;
+      }
+      input, textarea, select {
+        border: none !important;
+        background: transparent !important;
+        resize: none !important;
+        outline: none !important;
+        box-shadow: none !important;
+      }
+      /* Hide radio circles in clean print if needed or keep standard UI */
+      .status-badge {
+        border: 1px solid #000 !important;
+      }
+      @page {
+        size: letter portrait;
+        margin: 12mm;
+      }
+    }
+  </style>
+</head>
+<body class="py-8 px-4 sm:px-6">
+
+
+  <!-- Document Container (Standard ISO Sheet) -->
+  <div class="print-container max-w-4xl mx-auto bg-white p-8 rounded-lg shadow-xl border border-gray-300 transition-all">
+
+    <!-- HEADER BLOCK (ISO Standard Box Structure) -->
+    <div class="iso-border mb-4">
+      <div class="grid grid-cols-12 text-center divide-x-2 divide-y-0 divide-black">
+        
+        <!-- Logo Text -->
+        <div class="col-span-3 flex items-center justify-center p-3 font-extrabold text-3xl tracking-widest text-black">
+          PABSA
+        </div>
+
+        <!-- Center Document Title -->
+        <div class="col-span-6 flex items-center justify-center p-3 font-bold text-lg sm:text-xl tracking-wide uppercase text-black leading-snug">
+          REEVALUACIÓN DE<br>PROVEEDORES
+        </div>
+
+        <!-- Right ISO Metadata -->
+        <div class="col-span-3 text-xs divide-y divide-black text-left">
+          <div class="p-1.5 flex justify-between"><span class="font-bold">Código:</span> <span>FO/GP/CP/005/05</span></div>
+          <div class="p-1.5 flex justify-between"><span class="font-bold">Versión:</span> <span>03</span></div>
+          <div class="p-1.5 flex justify-between"><span class="font-bold">Vigencia:</span> <span>Septiembre 2026</span></div>
+          <div class="p-1.5 flex justify-between"><span class="font-bold">Página:</span> <span>1 de 1</span></div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- SUB-HEADER TITLE -->
+    <div class="iso-border bg-gray-100 py-2 px-4 mb-4 text-center font-bold text-black uppercase tracking-wider text-base">
+      SERVICIO DE CALIBRACIÓN
+    </div>
+
+    <!-- GENERAL INFORMATION FIELDS -->
+    <div class="iso-border p-3 mb-4 bg-white">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        
+        <div class="flex items-center gap-2">
+          <label for="fecha" class="font-bold text-sm text-black whitespace-nowrap">Fecha:</label>
+          <input type="date" id="fecha" class="w-full border-b border-black px-2 py-1 text-sm focus:outline-none focus:border-blue-600 bg-transparent">
+        </div>
+
+        <div class="flex items-center gap-2 md:col-span-2">
+          <label for="departamento" class="font-bold text-sm text-black whitespace-nowrap">Departamento:</label>
+          <input type="text" id="departamento" placeholder="Ingrese el departamento solicitante" class="w-full border-b border-black px-2 py-1 text-sm focus:outline-none focus:border-blue-600 bg-transparent">
+        </div>
+
+        <div class="flex items-center gap-2 md:col-span-3">
+          <label for="proveedor" class="font-bold text-sm text-black whitespace-nowrap">Nombre del proveedor:</label>
+          <input type="text" id="proveedor" placeholder="Razón social o nombre comercial del laboratorio/proveedor" class="w-full border-b border-black px-2 py-1 text-sm focus:outline-none focus:border-blue-600 bg-transparent font-medium">
+        </div>
+
+      </div>
+    </div>
+
+    <!-- EVALUATION CRITERIA TABLE -->
+    <div class="iso-border mb-4 overflow-x-auto">
+      <table class="w-full text-left border-collapse text-sm">
+        <thead>
+          <tr class="bg-gray-100 border-b-2 border-black text-black">
+            <th class="p-2 border-r border-black font-bold w-1/3 text-center uppercase">Criterios</th>
+            <th class="p-2 border-r border-black font-bold w-1/2 text-center uppercase">Concepto a verificar</th>
+            <th class="p-2 border-r border-black font-bold w-20 text-center uppercase">Puntos</th>
+            <th class="p-2 font-bold w-20 text-center uppercase">Total</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-black">
+
+          <!-- CRITERIA 1 -->
+          <tr>
+            <td class="p-3 border-r border-black font-medium align-middle">
+              Cumplimiento a fechas programadas para la entrega de certificados.
+            </td>
+            <td class="p-0 border-r border-black">
+              <div class="divide-y divide-gray-300">
+                <label class="radio-row flex items-center justify-between p-2 cursor-pointer">
+                  <span class="text-xs sm:text-sm">Dentro de 30 días hábiles a partir de su calibración</span>
+                  <input type="radio" name="crit1" value="25" onchange="calculateScore()" class="w-4 h-4 text-blue-600 accent-blue-600 ml-2">
+                </label>
+                <label class="radio-row flex items-center justify-between p-2 cursor-pointer">
+                  <span class="text-xs sm:text-sm">Dentro de 40 días hábiles a partir de su calibración</span>
+                  <input type="radio" name="crit1" value="15" onchange="calculateScore()" class="w-4 h-4 text-blue-600 accent-blue-600 ml-2">
+                </label>
+                <label class="radio-row flex items-center justify-between p-2 cursor-pointer">
+                  <span class="text-xs sm:text-sm">Más de 40 días hábiles a partir de su calibración</span>
+                  <input type="radio" name="crit1" value="0" onchange="calculateScore()" class="w-4 h-4 text-blue-600 accent-blue-600 ml-2">
+                </label>
+              </div>
+            </td>
+            <td class="p-0 border-r border-black text-center align-middle bg-gray-50 text-xs font-semibold">
+              <div class="py-2.5 border-b border-gray-300">25</div>
+              <div class="py-2.5 border-b border-gray-300">15</div>
+              <div class="py-2.5">0</div>
+            </td>
+            <td class="p-2 text-center align-middle font-bold text-base text-blue-900 bg-blue-50/30" id="total-crit1">
+              0
+            </td>
+          </tr>
+
+          <!-- CRITERIA 2 -->
+          <tr>
+            <td class="p-3 border-r border-black font-medium align-middle">
+              Número de equipos calibrados.
+            </td>
+            <td class="p-0 border-r border-black">
+              <div class="divide-y divide-gray-300">
+                <label class="radio-row flex items-center justify-between p-2 cursor-pointer">
+                  <span class="text-xs sm:text-sm">Cumple</span>
+                  <input type="radio" name="crit2" value="35" onchange="calculateScore()" class="w-4 h-4 text-blue-600 accent-blue-600 ml-2">
+                </label>
+                <label class="radio-row flex items-center justify-between p-2 cursor-pointer">
+                  <span class="text-xs sm:text-sm">No cumple</span>
+                  <input type="radio" name="crit2" value="0" onchange="calculateScore()" class="w-4 h-4 text-blue-600 accent-blue-600 ml-2">
+                </label>
+              </div>
+            </td>
+            <td class="p-0 border-r border-black text-center align-middle bg-gray-50 text-xs font-semibold">
+              <div class="py-2 border-b border-gray-300">35</div>
+              <div class="py-2">0</div>
+            </td>
+            <td class="p-2 text-center align-middle font-bold text-base text-blue-900 bg-blue-50/30" id="total-crit2">
+              0
+            </td>
+          </tr>
+
+          <!-- CRITERIA 3 -->
+          <tr>
+            <td class="p-3 border-r border-black font-medium align-middle">
+              Envío de los certificados de calibración.
+            </td>
+            <td class="p-0 border-r border-black">
+              <div class="divide-y divide-gray-300">
+                <label class="radio-row flex items-center justify-between p-2 cursor-pointer">
+                  <span class="text-xs sm:text-sm">Más del 90% Completos y correctos</span>
+                  <input type="radio" name="crit3" value="40" onchange="calculateScore()" class="w-4 h-4 text-blue-600 accent-blue-600 ml-2">
+                </label>
+                <label class="radio-row flex items-center justify-between p-2 cursor-pointer">
+                  <span class="text-xs sm:text-sm">Del 90 al 80% Completos y correctos</span>
+                  <input type="radio" name="crit3" value="30" onchange="calculateScore()" class="w-4 h-4 text-blue-600 accent-blue-600 ml-2">
+                </label>
+                <label class="radio-row flex items-center justify-between p-2 cursor-pointer">
+                  <span class="text-xs sm:text-sm">Menos del 80% Completos y correctos</span>
+                  <input type="radio" name="crit3" value="0" onchange="calculateScore()" class="w-4 h-4 text-blue-600 accent-blue-600 ml-2">
+                </label>
+              </div>
+            </td>
+            <td class="p-0 border-r border-black text-center align-middle bg-gray-50 text-xs font-semibold">
+              <div class="py-2.5 border-b border-gray-300">40</div>
+              <div class="py-2.5 border-b border-gray-300">30</div>
+              <div class="py-2.5">0</div>
+            </td>
+            <td class="p-2 text-center align-middle font-bold text-base text-blue-900 bg-blue-50/30" id="total-crit3">
+              0
+            </td>
+          </tr>
+
+          <!-- GRAND TOTAL ROW -->
+          <tr class="bg-gray-100 font-bold">
+            <td colspan="3" class="p-2.5 border-r border-black text-right uppercase tracking-wider text-sm">
+              Calificación total
+            </td>
+            <td class="p-2.5 text-center text-lg text-black bg-yellow-100/80 border-t border-black" id="grand-total">
+              0
+            </td>
+          </tr>
+
+        </tbody>
+      </table>
+    </div>
+
+    <!-- NOTE & OBSERVATIONS -->
+    <div class="mb-4">
+      <p class="text-xs italic text-gray-700 font-medium mb-2">
+        Nota: N/A significa que no aplica para el punto mencionado
+      </p>
+      
+      <div class="iso-border p-3 bg-white">
+        <label for="observaciones" class="block font-bold text-sm text-black mb-1">Observaciones:</label>
+        <textarea id="observaciones" rows="3" placeholder="Escriba aquí los detalles, hallazgos u observaciones generales del proceso de calibración..." class="w-full p-2 text-sm border border-gray-200 rounded focus:outline-none focus:border-blue-600 resize-none"></textarea>
+      </div>
+    </div>
+
+    <!-- APPROVAL STATUS BOX -->
+    <div class="iso-border p-3 mb-6 bg-white">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
+        
+        <!-- Aprobado -->
+        <div id="status-aprobado" class="status-badge border-2 border-gray-300 p-2.5 rounded-md flex flex-col items-center justify-center transition-all duration-300">
+          <div class="flex items-center gap-2 mb-1">
+            <input type="checkbox" id="chk-aprobado" disabled class="w-4 h-4 accent-green-600">
+            <span class="font-bold text-sm tracking-wide">Aprobado</span>
+          </div>
+          <span class="text-xs text-gray-600">Igual o Mayor a 80 puntos</span>
+        </div>
+
+        <!-- Condicionado -->
+        <div id="status-condicionado" class="status-badge border-2 border-gray-300 p-2.5 rounded-md flex flex-col items-center justify-center transition-all duration-300">
+          <div class="flex items-center gap-2 mb-1">
+            <input type="checkbox" id="chk-condicionado" disabled class="w-4 h-4 accent-amber-500">
+            <span class="font-bold text-sm tracking-wide">Condicionado</span>
+          </div>
+          <span class="text-xs text-gray-600">De 60 a 79 puntos</span>
+        </div>
+
+        <!-- No Aprobado -->
+        <div id="status-no-aprobado" class="status-badge border-2 border-gray-300 p-2.5 rounded-md flex flex-col items-center justify-center transition-all duration-300">
+          <div class="flex items-center gap-2 mb-1">
+            <input type="checkbox" id="chk-no-aprobado" disabled class="w-4 h-4 accent-red-600">
+            <span class="font-bold text-sm tracking-wide">No Aprobado</span>
+          </div>
+          <span class="text-xs text-gray-600">Menor a 60 puntos</span>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- SIGN-OFF FOOTER BLOCK -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 items-end pt-4">
+      
+      <!-- Elaboró field -->
+      <div class="flex flex-col gap-1">
+        <label for="elaboro" class="font-bold text-sm text-black">Elaboró:</label>
+        <input type="text" id="elaboro" placeholder="Nombre completo del evaluador" class="border-b border-black px-2 py-1 text-sm focus:outline-none focus:border-blue-600 bg-transparent">
+      </div>
+
+      <!-- Firma Field (Digital Signature Pad) -->
+      <div class="flex flex-col gap-1">
+        <div class="flex items-center justify-between">
+          <label class="font-bold text-sm text-black">Firma:</label>
+          <button type="button" onclick="clearSignature()" class="no-print text-xs text-red-600 hover:text-red-800 underline">
+            Limpiar firma
+          </button>
+        </div>
+        <div class="border-b-2 border-black bg-gray-50/50 rounded-t relative">
+          <canvas id="signature-pad" width="350" height="70" class="w-full h-16"></canvas>
+          <span id="signature-placeholder" class="absolute inset-0 flex items-center justify-center text-xs text-gray-400 pointer-events-none no-print">
+            Firme aquí con el mouse o pantalla táctil
+          </span>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- Notification Toast -->
+  <div id="toast" class="fixed bottom-5 right-5 no-print bg-gray-900 text-white px-4 py-2.5 rounded-lg shadow-lg text-sm flex items-center gap-2 opacity-0 transition-opacity duration-300 pointer-events-none">
+    <i class="fa-solid fa-circle-check text-green-400"></i>
+    <span id="toast-message">Guardado con éxito</span>
+  </div>
+
+  <!-- JavaScript Dynamic Logic -->
+  <script>
+    // Initialize default date
+    document.addEventListener('DOMContentLoaded', () => {
+      const today = new Date().toISOString().split('T')[0];
+      document.getElementById('fecha').value = today;
+      initSignaturePad();
+      loadDraft();
+    });
+
+    // Score Calculation Engine
+    function calculateScore() {
+      const getVal = (name) => {
+        const selected = document.querySelector(`input[name="${name}"]:checked`);
+        return selected ? parseInt(selected.value, 10) : 0;
+      };
+
+      const c1 = getVal('crit1');
+      const c2 = getVal('crit2');
+      const c3 = getVal('crit3');
+
+      document.getElementById('total-crit1').innerText = c1;
+      document.getElementById('total-crit2').innerText = c2;
+      document.getElementById('total-crit3').innerText = c3;
+
+      const grandTotal = c1 + c2 + c3;
+      document.getElementById('grand-total').innerText = grandTotal;
+
+      updateStatusBadges(grandTotal);
+    }
+
+    // Dynamic Approval Status Logic
+    function updateStatusBadges(total) {
+      // Elements
+      const apBox = document.getElementById('status-aprobado');
+      const cdBox = document.getElementById('status-condicionado');
+      const naBox = document.getElementById('status-no-aprobado');
+
+      const apChk = document.getElementById('chk-aprobado');
+      const cdChk = document.getElementById('chk-condicionado');
+      const naChk = document.getElementById('chk-no-aprobado');
+
+      // Reset
+      [apBox, cdBox, naBox].forEach(box => {
+        box.className = "status-badge border-2 border-gray-300 p-2.5 rounded-md flex flex-col items-center justify-center transition-all duration-300 bg-white text-gray-700";
+      });
+      apChk.checked = false;
+      cdChk.checked = false;
+      naChk.checked = false;
+
+      // Evaluation threshold
+      if (total >= 80) {
+        apBox.className = "status-badge border-2 border-green-600 bg-green-50 text-green-900 p-2.5 rounded-md flex flex-col items-center justify-center font-bold shadow-sm";
+        apChk.checked = true;
+      } else if (total >= 60 && total <= 79) {
+        cdBox.className = "status-badge border-2 border-amber-500 bg-amber-50 text-amber-900 p-2.5 rounded-md flex flex-col items-center justify-center font-bold shadow-sm";
+        cdChk.checked = true;
+      } else {
+        naBox.className = "status-badge border-2 border-red-600 bg-red-50 text-red-900 p-2.5 rounded-md flex flex-col items-center justify-center font-bold shadow-sm";
+        naChk.checked = true;
+      }
+    }
+
+    // Interactive Signature Canvas Implementation
+    let canvas, ctx, isDrawing = false;
+
+    function initSignaturePad() {
+      canvas = document.getElementById('signature-pad');
+      ctx = canvas.getContext('2d');
+      
+      // Resize for sharp resolution
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width;
+      canvas.height = rect.height;
+
+      ctx.lineWidth = 2;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#000080'; // Dark Navy Ink
+
+      // Mouse Listeners
+      canvas.addEventListener('mousedown', startDrawing);
+      canvas.addEventListener('mousemove', draw);
+      canvas.addEventListener('mouseup', stopDrawing);
+      canvas.addEventListener('mouseleave', stopDrawing);
+
+      // Touch Listeners
+      canvas.addEventListener('touchstart', handleTouchStart, { passive: false });
+      canvas.addEventListener('touchmove', handleTouchMove, { passive: false });
+      canvas.addEventListener('touchend', stopDrawing);
+    }
+
+    function startDrawing(e) {
+      isDrawing = true;
+      hidePlaceholder();
+      ctx.beginPath();
+      ctx.moveTo(e.offsetX, e.offsetY);
+    }
+
+    function draw(e) {
+      if (!isDrawing) return;
+      ctx.lineTo(e.offsetX, e.offsetY);
+      ctx.stroke();
+    }
+
+    function stopDrawing() {
+      isDrawing = false;
+    }
+
+    function handleTouchStart(e) {
+      e.preventDefault();
+      const touch = e.touches[0];
+      const rect = canvas.getBoundingClientRect();
+      isDrawing = true;
+      hidePlaceholder();
+      ctx.beginPath();
+      ctx.moveTo(touch.clientX - rect.left, touch.clientY - rect.top);
+    }
+
+    function handleTouchMove(e) {
+      e.preventDefault();
+      if (!isDrawing) return;
+      const touch = e.touches[0];
+      const rect = canvas.getBoundingClientRect();
+      ctx.lineTo(touch.clientX - rect.left, touch.clientY - rect.top);
+      ctx.stroke();
+    }
+
+    function hidePlaceholder() {
+      document.getElementById('signature-placeholder').style.display = 'none';
+    }
+
+    function clearSignature() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      document.getElementById('signature-placeholder').style.display = 'flex';
+    }
+
+    // Storage and State Reset Functions
+    function saveDraft() {
+      const data = {
+        fecha: document.getElementById('fecha').value,
+        departamento: document.getElementById('departamento').value,
+        proveedor: document.getElementById('proveedor').value,
+        observaciones: document.getElementById('observaciones').value,
+        elaboro: document.getElementById('elaboro').value,
+        crit1: getRadioValue('crit1'),
+        crit2: getRadioValue('crit2'),
+        crit3: getRadioValue('crit3')
+      };
+      localStorage.setItem('FO_GP_CP_005_05_draft', JSON.stringify(data));
+      showToast('Borrador guardado localmente');
+    }
+
+    function loadDraft() {
+      const saved = localStorage.getItem('FO_GP_CP_005_05_draft');
+      if (saved) {
+        try {
+          const data = JSON.parse(saved);
+          if (data.fecha) document.getElementById('fecha').value = data.fecha;
+          if (data.departamento) document.getElementById('departamento').value = data.departamento;
+          if (data.proveedor) document.getElementById('proveedor').value = data.proveedor;
+          if (data.observaciones) document.getElementById('observaciones').value = data.observaciones;
+          if (data.elaboro) document.getElementById('elaboro').value = data.elaboro;
+
+          setRadioValue('crit1', data.crit1);
+          setRadioValue('crit2', data.crit2);
+          setRadioValue('crit3', data.crit3);
+
+          calculateScore();
+        } catch(e) {
+          console.error("Error al cargar borrador", e);
+        }
+      } else {
+        calculateScore();
+      }
+    }
+
+    function resetForm() {
+      if (confirm('¿Está seguro de que desea reiniciar el formulario? Se borrarán los datos ingresados.')) {
+        document.querySelectorAll('input[type="text"], textarea').forEach(el => el.value = '');
+        document.querySelectorAll('input[type="radio"]').forEach(el => el.checked = false);
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('fecha').value = today;
+        clearSignature();
+        calculateScore();
+        localStorage.removeItem('FO_GP_CP_005_05_draft');
+        showToast('Formulario reiniciado');
+      }
+    }
+
+    function getRadioValue(name) {
+      const selected = document.querySelector(`input[name="${name}"]:checked`);
+      return selected ? selected.value : null;
+    }
+
+    function setRadioValue(name, val) {
+      if (!val) return;
+      const radio = document.querySelector(`input[name="${name}"][value="${val}"]`);
+      if (radio) radio.checked = true;
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toast-message');
+      toastMsg.innerText = msg;
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 2500);
+    }
+  </script>
+</body>
+</html>

@@ -26,6 +26,38 @@
             padding: 0px;
         }
 
+
+
+        .modal {
+            padding-left: 0 !important;
+            padding-right: 0 !important;
+        }
+
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+        }
+
+        .modal-dialog {
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        @media (min-width: 992px) {
+            html {
+                font-size: 13px;
+            }
+        }
+
+
+
+
+
+
+
+
+
+
         /* MDB calcula mal el scrollbar con html{zoom} (inyecta ~299px): neutralizar */
         body.modal-open,
         .modal.show,
@@ -202,6 +234,8 @@ document.addEventListener("DOMContentLoaded", function () {
             form.classList.add('form-loader');
             
             form.addEventListener('submit', function(e) {
+                if (e.defaultPrevented) return;
+
                 const submitButton = form.querySelector('button[type="submit"], input[type="submit"]');
                 if (submitButton) {
                     form.classList.add('loading');
@@ -481,6 +515,8 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('form.form-loader').forEach(form => {
 
         form.addEventListener('submit', (e) => {
+
+            if (e.defaultPrevented) return;
 
             // Evita doble ejecución
             if (form.classList.contains('loading')) return;

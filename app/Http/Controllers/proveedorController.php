@@ -29,7 +29,7 @@ class proveedorController extends Controller
 
         $request->validate([
 
-            'nombre_proveedor' => 'required|unique:proveedores,nombre',
+            'nombre_proveedor' => 'required',
             'descripcion_proveedor' => 'required',
             'categoria_proveedor' => 'required|integer|exists:proveedor_categorias,id'
 

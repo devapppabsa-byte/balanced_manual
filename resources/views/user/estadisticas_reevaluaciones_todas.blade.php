@@ -45,22 +45,14 @@
             <div class="card border-0 shadow-sm mb-4">
                 <div class="card-body">
                     @php
-                        $formatoSel = request('formato') ? $formatos->firstWhere('id', (int) request('formato')) : null;
-                        $catSelId = $formatoSel->id_categoria ?? null;
-                        $catSelNombre = $catSelId ? optional($categorias->firstWhere('id', $catSelId))->nombre : null;
-                        $sinCategoria = $formatoSel && ! $catSelId;
-                        if (! $formatoSel) {
-                            $provFiltrados = $proveedores;
-                        } else {
-                            $provFiltrados = $catSelId ? $proveedores->where('id_categoria', $catSelId)->values() : collect();
-                        }
-                        if (! $formatoSel) {
-                            $catDisplay = '';
-                        } else {
-                            $catDisplay = $catSelNombre ?? 'Sin categoría';
-                        }
+                        $categoriaSelId = request()->filled('categoria') ? (int) request('categoria') : null;
+                        $provFiltrados = $categoriaSelId
+                            ? $proveedores->where('id_categoria', $categoriaSelId)->values()
+                            : $proveedores;
                     @endphp
                     <form method="GET" action="{{ route('reevaluaciones.estadisticas.todas') }}" class="row g-3 align-items-end">
+                        {{-- Filtro por formato deshabilitado
+
                         <div class="col-12 col-md-3">
                             <label class="form-label fw-semibold small text-uppercase text-muted">Formato</label>
                             <select name="formato" id="filtro_formato" class="form-select">
@@ -70,19 +62,25 @@
                                 @endforeach
                             </select>
                         </div>
+
+                        --}}
                         <div class="col-12 col-md-3">
                             <label class="form-label fw-semibold small text-uppercase text-muted">Categoría</label>
-                            <input type="text" id="filtro_categoria_display" class="form-control" value="{{ $catDisplay }}" readonly>
+                            <select name="categoria" id="filtro_categoria" class="form-select">
+                                <option value="">Todas</option>
+                                @foreach ($categorias as $categoria)
+                                    <option value="{{ $categoria->id }}" @selected(request('categoria') == $categoria->id)>{{ $categoria->nombre }}</option>
+                                @endforeach
+                            </select>
                         </div>
                         <div class="col-12 col-md-3">
                             <label class="form-label fw-semibold small text-uppercase text-muted">Proveedor</label>
-                            <select name="proveedor" id="filtro_proveedor" class="form-select" @disabled($sinCategoria)>
+                            <select name="proveedor" id="filtro_proveedor" class="form-select">
                                 <option value="">Todos</option>
                                 @foreach ($provFiltrados as $proveedor)
                                     <option value="{{ $proveedor->id }}" @selected(request('proveedor') == $proveedor->id)>{{ $proveedor->nombre }}</option>
                                 @endforeach
                             </select>
-                            <div id="msg_sin_categoria" class="form-text text-danger {{ $sinCategoria ? '' : 'd-none' }}">Este formato no tiene categoría de proveedor asignada.</div>
                         </div>
                         <div class="col-12 col-md-2">
                             <label class="form-label fw-semibold small text-uppercase text-muted">Desde</label>
@@ -101,9 +99,9 @@
                                 <option value="no_aprobado" @selected(request('dictamen') === 'no_aprobado')>No aprobado</option>
                             </select>
                         </div>
-                        <div class="col-12 d-flex gap-2 justify-content-end">
-                            <a href="{{ route('reevaluaciones.estadisticas.todas') }}" class="btn btn-outline-secondary btn-sm">Limpiar</a>
-                            <button type="submit" class="btn btn-secondary btn-sm">
+                        <div class="col-12 d-flex flex-wrap gap-2 justify-content-end">
+                            <a href="{{ route('reevaluaciones.estadisticas.todas') }}" class="btn btn-outline-secondary btn-sm btn-filtro-reevaluacion">Limpiar</a>
+                            <button type="submit" class="btn btn-secondary btn-sm btn-filtro-reevaluacion">
                                 <i class="fa-solid fa-filter me-1"></i>Filtrar
                             </button>
                             <a href="{{ route('reevaluaciones.exportar.excel.user', request()->query()) }}" class="btn btn-outline-success btn-sm">
@@ -303,62 +301,39 @@
 @section('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    var formatos = @json($formatos->map(fn ($f) => ['id' => $f->id, 'id_categoria' => $f->id_categoria]));
-    var categorias = @json($categorias->pluck('nombre', 'id'));
     var proveedores = @json($proveedores);
-
-    var formatoSelect = document.getElementById('filtro_formato');
-    var catDisplay = document.getElementById('filtro_categoria_display');
+    var categoriaSelect = document.getElementById('filtro_categoria');
     var provSelect = document.getElementById('filtro_proveedor');
-    var msg = document.getElementById('msg_sin_categoria');
 
-    if (!formatoSelect || !provSelect) {
+    if (!categoriaSelect || !provSelect) {
         return;
     }
 
     var seleccionado = provSelect.value;
 
     function poblar(lista, conservar) {
+        var actual = conservar ? provSelect.value : '';
         provSelect.innerHTML = '';
         provSelect.add(new Option('Todos', ''));
         lista.forEach(function (p) {
-            provSelect.add(new Option(p.nombre, p.id, false, conservar && String(p.id) === seleccionado));
+            provSelect.add(new Option(p.nombre, p.id, false, conservar && String(p.id) === String(actual || seleccionado)));
         });
     }
 
-    function aplicarFormato() {
-        var formatoId = formatoSelect.value;
-        var formato = formatoId ? formatos.find(function (f) { return String(f.id) === formatoId; }) : null;
-        var catId = formato ? formato.id_categoria : null;
-
-        if (!formato) {
-            catDisplay.value = '';
-            msg.classList.add('d-none');
-            provSelect.disabled = false;
-            poblar(proveedores, true);
-            return;
-        }
-
-        if (!catId) {
-            catDisplay.value = 'Sin categoría';
-            msg.classList.remove('d-none');
-            provSelect.disabled = true;
-            poblar([], false);
-            return;
-        }
-
-        catDisplay.value = categorias[catId] || 'Sin categoría';
-        msg.classList.add('d-none');
-        provSelect.disabled = false;
-        poblar(proveedores.filter(function (p) { return String(p.id_categoria) === String(catId); }), true);
+    function aplicarCategoria(conservar) {
+        var catId = categoriaSelect.value;
+        var lista = catId ? proveedores.filter(function (p) {
+            return String(p.id_categoria) === String(catId);
+        }) : proveedores;
+        poblar(lista, conservar);
     }
 
-    formatoSelect.addEventListener('change', function () {
+    categoriaSelect.addEventListener('change', function () {
         seleccionado = '';
-        aplicarFormato();
+        aplicarCategoria(false);
     });
 
-    aplicarFormato();
+    aplicarCategoria(true);
 });
 </script>
 @if ($total > 0)

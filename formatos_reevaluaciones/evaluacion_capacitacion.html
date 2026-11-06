@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Evaluación de Proveedor de Capacitación</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0f7ff',
+                            100: '#e0effe',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            800: '#075985',
+                            900: '#0c4a6e',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Estilos específicos para impresión tipo hoja física */
+        @media print {
+            body {
+                background: white !important;
+                padding: 0 !important;
+                color: black !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-container {
+                box-shadow: none !important;
+                border: 1px solid #1e293b !important;
+                max-width: 100% !important;
+                width: 100% !important;
+                padding: 1.5rem !important;
+                margin: 0 !important;
+                border-radius: 0 !important;
+            }
+            input, textarea, select {
+                border-bottom: 1px solid #94a3b8 !important;
+                background: transparent !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 min-h-screen text-slate-800 font-sans p-4 md:p-8">
+
+    <!-- Barra Superior de Acciones (No se imprime) -->
+    <div class="max-w-4xl mx-auto mb-6 flex flex-wrap justify-between items-center gap-4 no-print bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+        <div class="flex items-center gap-3">
+            <div class="bg-slate-900 text-white p-2.5 rounded-lg font-bold text-xl tracking-wider">
+                PABSA
+            </div>
+            <div>
+                <h1 class="font-bold text-slate-900 leading-tight">Evaluación de Proveedores</h1>
+                <p class="text-xs text-slate-500">Formulario Interactivo de Control de Cursos</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-3">
+            <button onclick="resetForm()" class="px-3.5 py-2 text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors flex items-center gap-2">
+                <i class="fa-solid fa-rotate-left">i</i> Reiniciar
+            </button>
+            <button onclick="window.print()" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-medium text-sm rounded-lg shadow-sm transition-all flex items-center gap-2">
+                <i class="fa-solid fa-print"></i> Imprimir / Guardar PDF
+            </button>
+        </div>
+    </div>
+
+    <!-- Hoja Principal / Documento -->
+    <div class="max-w-4xl mx-auto bg-white border border-slate-300 rounded-lg shadow-md p-6 md:p-10 print-container">
+        
+        <!-- Encabezado del Formulario -->
+        <div class="border-b-2 border-slate-800 pb-4 mb-6">
+            <div class="flex justify-between items-start mb-4">
+                <h2 class="text-xl md:text-2xl font-bold uppercase tracking-wide text-slate-900">
+                    EVALUACIÓN DE PROVEEDORES
+                </h2>
+                <div class="text-right text-xs text-slate-500 font-mono">
+                    Código: EVAL-PROV-07
+                </div>
+            </div>
+
+            <!-- Campos de Encabezado -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="md:col-span-1">
+                    <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Fecha:</label>
+                    <input type="date" id="fecha" class="w-full border-b border-slate-300 focus:border-slate-800 focus:outline-none py-1 text-sm font-medium bg-transparent">
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Nombre del proveedor:</label>
+                    <input type="text" id="nombreProveedor" placeholder="Ingrese nombre de la empresa o instructor" class="w-full border-b border-slate-300 focus:border-slate-800 focus:outline-none py-1 text-sm font-medium bg-transparent">
+                </div>
+                <div class="md:col-span-3">
+                    <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Nombre y fecha del curso impartido:</label>
+                    <input type="text" id="cursoInfo" placeholder="Ej. Liderazgo Efectivo - 15 a 17 de Octubre 2026" class="w-full border-b border-slate-300 focus:border-slate-800 focus:outline-none py-1 text-sm font-medium bg-transparent">
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabla Principal de Evaluación -->
+        <div class="overflow-x-auto mb-6">
+            <table class="w-full border-collapse border border-slate-800 text-sm">
+                <thead>
+                    <tr class="bg-slate-100 text-slate-800 border-b border-slate-800">
+                        <th class="border border-slate-800 p-2.5 text-left font-bold uppercase w-1/2">Criterio</th>
+                        <th class="border border-slate-800 p-2.5 text-center font-bold uppercase w-1/6">Resultado</th>
+                        <th class="border border-slate-800 p-2.5 text-center font-bold uppercase w-1/6">Ponderación</th>
+                        <th class="border border-slate-800 p-2.5 text-center font-bold uppercase w-1/6">Calificación parcial</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Fila 1: Promedio de Calificación -->
+                    <tr class="hover:bg-slate-50/50">
+                        <td class="border border-slate-800 p-3 font-medium">
+                            Promedio de la calificación del curso por los participantes
+                        </td>
+                        <td class="border border-slate-800 p-2 text-center align-middle">
+                            <div class="flex items-center justify-center gap-1">
+                                <input type="number" id="promedioInput" min="0" max="100" placeholder="0 - 100"
+                                    oninput="calcularEvaluacion()"
+                                    class="w-20 text-center font-semibold text-slate-900 border border-slate-300 rounded p-1 focus:ring-2 focus:ring-slate-800 focus:outline-none">
+                                <span class="text-xs text-slate-500 font-bold">%</span>
+                            </div>
+                        </td>
+                        <td class="border border-slate-800 p-3 text-center font-bold text-slate-700">
+                            80%
+                        </td>
+                        <td class="border border-slate-800 p-3 text-center font-bold text-slate-900 text-base" id="parcial1">
+                            0.0 pts
+                        </td>
+                    </tr>
+
+                    <!-- Fila 2: Aplicación de Examen -->
+                    <tr class="hover:bg-slate-50/50">
+                        <td class="border border-slate-800 p-3 font-medium">
+                            Aplicación de examen a los participantes
+                        </td>
+                        <td class="border border-slate-800 p-2 text-center align-middle">
+                            <div class="flex justify-center items-center gap-4">
+                                <label class="inline-flex items-center cursor-pointer">
+                                    <input type="radio" name="examenRadio" value="si" onchange="calcularEvaluacion()" class="w-4 h-4 text-slate-900 focus:ring-slate-800 border-slate-300">
+                                    <span class="ml-1.5 text-xs font-bold uppercase">Si</span>
+                                </label>
+                                <label class="inline-flex items-center cursor-pointer">
+                                    <input type="radio" name="examenRadio" value="no" checked onchange="calcularEvaluacion()" class="w-4 h-4 text-slate-900 focus:ring-slate-800 border-slate-300">
+                                    <span class="ml-1.5 text-xs font-bold uppercase">No</span>
+                                </label>
+                            </div>
+                        </td>
+                        <td class="border border-slate-800 p-3 text-center font-bold text-slate-700">
+                            20%
+                        </td>
+                        <td class="border border-slate-800 p-3 text-center font-bold text-slate-900 text-base" id="parcial2">
+                            0.0 pts
+                        </td>
+                    </tr>
+
+                    <!-- Fila Total -->
+                    <tr class="bg-slate-100 font-bold border-t-2 border-slate-800">
+                        <td colspan="3" class="border border-slate-800 p-3 text-right uppercase text-slate-900">
+                            Calificación Total
+                        </td>
+                        <td class="border border-slate-800 p-3 text-center text-lg text-slate-900 bg-slate-200" id="calificacionTotal">
+                            0.0 pts
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Secciones de Dictamen / Aprobación -->
+        <div class="mb-6">
+            <h3 class="text-xs font-bold uppercase text-slate-700 mb-2">Estatus / Dictamen Final:</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <!-- Card Aprobado -->
+                <div id="cardAprobado" class="border-2 border-slate-300 rounded-lg p-3 text-center transition-all bg-slate-50">
+                    <div class="flex items-center justify-center gap-2 mb-1">
+                        <i id="iconAprobado" class="fa-regular fa-circle text-slate-400"></i>
+                        <span class="font-bold uppercase text-sm">Aprobado</span>
+                    </div>
+                    <p class="text-xs text-slate-600">Igual o Mayor a 80 puntos</p>
+                </div>
+
+                <!-- Card Condicionado -->
+                <div id="cardCondicionado" class="border-2 border-slate-300 rounded-lg p-3 text-center transition-all bg-slate-50">
+                    <div class="flex items-center justify-center gap-2 mb-1">
+                        <i id="iconCondicionado" class="fa-regular fa-circle text-slate-400"></i>
+                        <span class="font-bold uppercase text-sm">Condicionado</span>
+                    </div>
+                    <p class="text-xs text-slate-600">De 60 a 79 puntos</p>
+                </div>
+
+                <!-- Card No Aprobado -->
+                <div id="cardNoAprobado" class="border-2 border-slate-300 rounded-lg p-3 text-center transition-all bg-slate-50">
+                    <div class="flex items-center justify-center gap-2 mb-1">
+                        <i id="iconNoAprobado" class="fa-regular fa-circle text-slate-400"></i>
+                        <span class="font-bold uppercase text-sm">No Aprobado</span>
+                    </div>
+                    <p class="text-xs text-slate-600">Menor a 60 puntos</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Observaciones -->
+        <div class="mb-6">
+            <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Observaciones:</label>
+            <textarea id="observaciones" rows="3" placeholder="Escriba aquí los comentarios u observaciones de la evaluación..."
+                class="w-full border border-slate-300 rounded-md p-2 text-sm focus:ring-2 focus:ring-slate-800 focus:outline-none resize-y"></textarea>
+        </div>
+
+        <!-- Sección de Firmas -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 pt-4">
+            <div class="border-t border-slate-800 pt-2">
+                <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Elaboró:</label>
+                <input type="text" placeholder="Nombre y Cargo del Evaluador" class="w-full border-b border-slate-300 focus:border-slate-800 focus:outline-none py-1 text-sm bg-transparent">
+            </div>
+            <div class="border-t border-slate-800 pt-2">
+                <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Firma / Fecha:</label>
+                <input type="text" placeholder="Firma / DD-MM-AAAA" class="w-full border-b border-slate-300 focus:border-slate-800 focus:outline-none py-1 text-sm bg-transparent">
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Lógica JavaScript -->
+    <script>
+        // Inicializar fecha actual por defecto
+        document.addEventListener('DOMContentLoaded', () => {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('fecha').value = today;
+            calcularEvaluacion();
+        });
+
+        function calcularEvaluacion() {
+            // 1. Obtener resultado del examen/promedio
+            const promedioInput = document.getElementById('promedioInput');
+            let promedioVal = parseFloat(promedioInput.value) || 0;
+
+            // Limitar rango de 0 a 100
+            if (promedioVal < 0) {
+                promedioVal = 0;
+                promedioInput.value = 0;
+            } else if (promedioVal > 100) {
+                promedioVal = 100;
+                promedioInput.value = 100;
+            }
+
+            // Calificación parcial 1: (Promedio * 0.80)
+            const parcial1 = promedioVal * 0.80;
+            document.getElementById('parcial1').innerText = parcial1.toFixed(1) + ' pts';
+
+            // 2. Obtener opción de examen
+            const examenRadio = document.querySelector('input[name="examenRadio"]:checked').value;
+            let parcial2 = 0;
+            if (examenRadio === 'si') {
+                parcial2 = 20.0; // 20%
+            } else {
+                parcial2 = 0.0;
+            }
+            document.getElementById('parcial2').innerText = parcial2.toFixed(1) + ' pts';
+
+            // 3. Suma total
+            const total = parcial1 + parcial2;
+            document.getElementById('calificacionTotal').innerText = total.toFixed(1) + ' pts';
+
+            // 4. Actualizar visualización del estatus
+            actualizarEstatusVisual(total);
+        }
+
+        function actualizarEstatusVisual(total) {
+            const cardAprobado = document.getElementById('cardAprobado');
+            const cardCondicionado = document.getElementById('cardCondicionado');
+            const cardNoAprobado = document.getElementById('cardNoAprobado');
+
+            const iconAprobado = document.getElementById('iconAprobado');
+            const iconCondicionado = document.getElementById('iconCondicionado');
+            const iconNoAprobado = document.getElementById('iconNoAprobado');
+
+            // Resetear estilos base
+            [cardAprobado, cardCondicionado, cardNoAprobado].forEach(card => {
+                card.className = "border-2 border-slate-300 rounded-lg p-3 text-center transition-all bg-slate-50 opacity-60";
+            });
+
+            iconAprobado.className = "fa-regular fa-circle text-slate-400";
+            iconCondicionado.className = "fa-regular fa-circle text-slate-400";
+            iconNoAprobado.className = "fa-regular fa-circle text-slate-400";
+
+            // Aplicar resaltado según puntuación
+            if (total >= 80) {
+                cardAprobado.className = "border-2 border-emerald-600 bg-emerald-50 text-emerald-900 rounded-lg p-3 text-center shadow-sm font-bold opacity-100 scale-[1.02]";
+                iconAprobado.className = "fa-solid fa-circle-check text-emerald-600 text-base";
+            } else if (total >= 60 && total < 80) {
+                cardCondicionado.className = "border-2 border-amber-500 bg-amber-50 text-amber-900 rounded-lg p-3 text-center shadow-sm font-bold opacity-100 scale-[1.02]";
+                iconCondicionado.className = "fa-solid fa-circle-exclamation text-amber-500 text-base";
+            } else {
+                cardNoAprobado.className = "border-2 border-rose-600 bg-rose-50 text-rose-900 rounded-lg p-3 text-center shadow-sm font-bold opacity-100 scale-[1.02]";
+                iconNoAprobado.className = "fa-solid fa-circle-xmark text-rose-600 text-base";
+            }
+        }
+
+        function resetForm() {
+            document.getElementById('nombreProveedor').value = '';
+            document.getElementById('cursoInfo').value = '';
+            document.getElementById('promedioInput').value = '';
+            document.querySelector('input[name="examenRadio"][value="no"]').checked = true;
+            document.getElementById('observaciones').value = '';
+            
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('fecha').value = today;
+
+            calcularEvaluacion();
+        }
+    </script>
+</body>
+</html>

@@ -463,7 +463,7 @@ $departamentos = Departamento::orderby("created_at", "ASC")->get();
     public function logs(){
 
         $total_logs = LogBalanced::count();
-        $logs = LogBalanced::orderBy('created_at', 'desc' )->simplePaginate(10);
+        $logs = LogBalanced::orderBy('created_at', 'desc' )->simplePaginate(500);
 
         return view('admin.logs', compact('logs', 'total_logs'));
 

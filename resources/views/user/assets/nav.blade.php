@@ -84,6 +84,18 @@
     @endif
     {{-- Esto e mostrara solo para ventas... --}}
 
-
-
+    @auth
+    <div class="col-auto ms-auto zoom_link {{ request()->routeIs('user.notificaciones.index') ? 'link_selected' : '' }}">
+        <a href="{{ route('user.notificaciones.index') }}" class="btn btn-transparent text-white text-decoration-none fw-bold position-relative">
+            <i class="bi bi-bell"></i>
+            Notificaciones
+            @php($unread = Auth::user()->unreadNotifications()->count())
+            @if($unread > 0)
+                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                    {{ $unread > 99 ? '99+' : $unread }}
+                </span>
+            @endif
+        </a>
+    </div>
+    @endauth
 </div>

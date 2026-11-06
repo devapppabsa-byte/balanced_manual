@@ -83,6 +83,7 @@
                                 <thead class="table-light border-bottom">
                                     <tr>
                                         <th class="ps-4">Título</th>
+                                        <th>Posición</th>
                                         <th>Autor</th>
                                         <th>Fecha</th>
                                         <th>Adjuntos</th>
@@ -97,17 +98,25 @@
                                                 <div class="fw-semibold">{{ $publicacion->titulo }}</div>
                                             </td>
                                             <td>
+                                                @php
+                                                    $pos = $publicacion->posicion === 'derecha' ? 'derecha' : 'centro';
+                                                    $posLabel = $pos === 'derecha' ? 'Derecha' : 'Centro';
+                                                    $posIcon = $pos === 'derecha' ? 'fa-align-right' : 'fa-align-center';
+                                                @endphp
+                                                <span class="badge bg-light text-dark border"><i class="fa-solid {{ $posIcon }} me-1"></i>{{ $posLabel }}</span>
+                                            </td>
+                                            <td>
                                                 <small class="text-muted">{{ $publicacion->admin ? $publicacion->admin->nombre : '-' }}</small>
                                             </td>
                                             <td>
-                                                <small class="text-muted">{{ $publicacion->published_at ? $publicacion->published_at->format('d/m/Y H:i') : $publicacion->created_at->format('d/m/Y H:i') }}</small>
+                                                <small class="text-muted">{{ $publicacion->published_at ? $publicacion->published_at->format('d/m/Y H:i') : ($publicacion->created_at ? $publicacion->created_at->format('d/m/Y H:i') : '-') }}</small>
                                             </td>
                                             <td>
                                                 <span class="badge bg-light text-dark">{{ $publicacion->archivos->count() }}</span>
                                             </td>
                                             <td>
                                                 @if ($publicacion->link)
-                                                    <a href="{{ $publicacion->link }}" target="_blank" class="text-primary"><i class="fa-solid fa-link"></i></a>
+                                                    <a href="{{ $publicacion->link }}" target="_blank" rel="noopener noreferrer" class="text-primary"><i class="fa-solid fa-link"></i></a>
                                                 @else
                                                     <span class="text-muted">-</span>
                                                 @endif
@@ -123,35 +132,38 @@
                                                 </div>
                                             </td>
                                         </tr>
-
-                                        <div class="modal fade" id="del_pub{{$publicacion->id}}" tabindex="-1" aria-hidden="true" data-mdb-backdrop="static">
-                                            <div class="modal-dialog modal-dialog-centered">
-                                                <div class="modal-content border-0 shadow-lg">
-                                                    <div class="modal-header bg-danger text-white border-0 py-3">
-                                                        <h5 class="modal-title fw-bold"><i class="fa-solid fa-triangle-exclamation me-2"></i>Eliminar publicación</h5>
-                                                        <button type="button" class="btn-close btn-close-white" data-mdb-ripple-init data-mdb-dismiss="modal"></button>
-                                                    </div>
-                                                    <div class="modal-body py-4 text-center">
-                                                        <i class="fa-solid fa-trash text-danger mb-3" style="font-size: 3rem;"></i>
-                                                        <h6 class="fw-semibold">¿Eliminar "{{ $publicacion->titulo }}"?</h6>
-                                                        <p class="text-muted mb-0">También se eliminarán sus archivos adjuntos.</p>
-                                                    </div>
-                                                    <div class="modal-footer border-0">
-                                                        <button type="button" class="btn btn-outline-secondary" data-mdb-ripple-init data-mdb-dismiss="modal">Cancelar</button>
-                                                        <form action="{{ route('publicaciones.destroy', $publicacion) }}" method="POST">
-                                                            @csrf @method('DELETE')
-                                                            <button type="submit" class="btn btn-danger"><i class="fa-solid fa-trash me-2"></i>Eliminar</button>
-                                                        </form>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
                                     @endforeach
                                 </tbody>
                             </table>
                         </div>
                     </div>
                 </div>
+
+                @foreach ($publicaciones as $publicacion)
+                    <div class="modal fade" id="del_pub{{$publicacion->id}}" tabindex="-1" aria-hidden="true" data-mdb-backdrop="static">
+                        <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-content border-0 shadow-lg">
+                                <div class="modal-header bg-danger text-white border-0 py-3">
+                                    <h5 class="modal-title fw-bold"><i class="fa-solid fa-triangle-exclamation me-2"></i>Eliminar publicación</h5>
+                                    <button type="button" class="btn-close btn-close-white" data-mdb-ripple-init data-mdb-dismiss="modal"></button>
+                                </div>
+                                <div class="modal-body py-4 text-center">
+                                    <i class="fa-solid fa-trash text-danger mb-3" style="font-size: 3rem;"></i>
+                                    <h6 class="fw-semibold">¿Eliminar "{{ $publicacion->titulo }}"?</h6>
+                                    <p class="text-muted mb-0">También se eliminarán sus archivos adjuntos.</p>
+                                </div>
+                                <div class="modal-footer border-0">
+                                    <button type="button" class="btn btn-outline-secondary" data-mdb-ripple-init data-mdb-dismiss="modal">Cancelar</button>
+                                    <form action="{{ route('publicaciones.destroy', $publicacion) }}" method="POST">
+                                        @csrf @method('DELETE')
+                                        <button type="submit" class="btn btn-danger"><i class="fa-solid fa-trash me-2"></i>Eliminar</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                @endforeach
+
                 <div class="mt-3">
                     {{ $publicaciones->links() }}
                 </div>

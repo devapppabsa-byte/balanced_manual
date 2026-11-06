@@ -1,0 +1,1278 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manual de Usuario - Reevaluación de Proveedores</title>
+    <style>
+        :root {
+            --primary: #0d6efd;
+            --success: #198754;
+            --warning: #ffc107;
+            --danger: #dc3545;
+            --info: #0dcaf0;
+            --gray-100: #f8f9fa;
+            --gray-200: #e9ecef;
+            --gray-600: #6c757d;
+            --gray-800: #343a40;
+            --gray-900: #212529;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        html {
+            scroll-behavior: smooth;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+                'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+                sans-serif;
+            line-height: 1.7;
+            color: var(--gray-900);
+            background: #ffffff;
+            font-size: 11pt;
+        }
+        
+        .container {
+            max-width: 210mm;
+            margin: 0 auto;
+            padding: 20mm;
+        }
+        
+        /* Cover Page */
+        .cover {
+            min-height: 257mm;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            page-break-after: always;
+            padding: 40mm 20mm;
+        }
+        
+        .cover-header {
+            text-align: center;
+        }
+        
+        .logo {
+            max-width: 200px;
+            height: auto;
+            margin: 0 auto 30px;
+            display: block;
+        }
+        
+        .cover-title {
+            font-size: 28pt;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 10px;
+            line-height: 1.3;
+        }
+        
+        .cover-subtitle {
+            font-size: 18pt;
+            color: var(--gray-800);
+            margin-bottom: 40px;
+            font-weight: 600;
+        }
+        
+        .cover-info {
+            text-align: center;
+            margin-top: 60px;
+        }
+        
+        .cover-info p {
+            margin: 8px 0;
+            font-size: 11pt;
+            color: var(--gray-800);
+        }
+        
+        .cover-footer {
+            text-align: center;
+            padding-top: 40px;
+            border-top: 2px solid var(--primary);
+        }
+        
+        .cover-footer p {
+            margin: 5px 0;
+            font-size: 10pt;
+            color: var(--gray-600);
+        }
+        
+        /* Table of Contents */
+        .toc {
+            page-break-after: always;
+            padding: 20px 0;
+        }
+        
+        .toc h1 {
+            font-size: 22pt;
+            color: var(--primary);
+            margin-bottom: 30px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid var(--primary);
+        }
+        
+        .toc-list {
+            list-style: none;
+        }
+        
+        .toc-list > li {
+            margin: 12px 0;
+            font-weight: 600;
+            font-size: 12pt;
+        }
+        
+        .toc-list > li > a {
+            color: var(--primary);
+            text-decoration: none;
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .toc-list > li > a:hover {
+            text-decoration: underline;
+        }
+        
+        .toc-sublist {
+            list-style: none;
+            margin-left: 30px;
+            margin-top: 8px;
+        }
+        
+        .toc-sublist li {
+            margin: 6px 0;
+            font-weight: 400;
+            font-size: 11pt;
+        }
+        
+        .toc-sublist li a {
+            color: var(--gray-800);
+            text-decoration: none;
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .toc-sublist li a:hover {
+            color: var(--primary);
+            text-decoration: underline;
+        }
+        
+        .toc-dots {
+            flex: 1;
+            border-bottom: 1px dotted var(--gray-600);
+            margin: 0 10px;
+            position: relative;
+            top: -6px;
+        }
+        
+        /* Main Content */
+        h1 {
+            font-size: 22pt;
+            color: var(--primary);
+            margin: 40px 0 20px;
+            padding-bottom: 8px;
+            border-bottom: 3px solid var(--primary);
+            page-break-after: avoid;
+        }
+        
+        h1:first-of-type {
+            margin-top: 0;
+        }
+        
+        h2 {
+            font-size: 16pt;
+            color: var(--gray-800);
+            margin: 30px 0 15px;
+            padding-bottom: 6px;
+            border-bottom: 2px solid var(--gray-200);
+            page-break-after: avoid;
+        }
+        
+        h3 {
+            font-size: 14pt;
+            color: var(--gray-800);
+            margin: 25px 0 12px;
+            page-break-after: avoid;
+        }
+        
+        h4 {
+            font-size: 12pt;
+            color: var(--gray-800);
+            margin: 20px 0 10px;
+            page-break-after: avoid;
+        }
+        
+        p {
+            margin: 10px 0;
+            text-align: justify;
+        }
+        
+        ul, ol {
+            margin: 12px 0 12px 30px;
+        }
+        
+        li {
+            margin: 6px 0;
+        }
+        
+        /* Callout Boxes */
+        .callout {
+            margin: 20px 0;
+            padding: 15px 20px;
+            border-left: 4px solid;
+            border-radius: 4px;
+            page-break-inside: avoid;
+        }
+        
+        .callout-importante {
+            background-color: #fff3cd;
+            border-color: var(--warning);
+        }
+        
+        .callout-importante .callout-title {
+            color: #856404;
+            font-weight: 700;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .callout-recomendacion {
+            background-color: #d1e7dd;
+            border-color: var(--success);
+        }
+        
+        .callout-recomendacion .callout-title {
+            color: #0f5132;
+            font-weight: 700;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .callout-error {
+            background-color: #f8d7da;
+            border-color: var(--danger);
+        }
+        
+        .callout-error .callout-title {
+            color: #842029;
+            font-weight: 700;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .callout-info {
+            background-color: #cff4fc;
+            border-color: var(--info);
+        }
+        
+        .callout-info .callout-title {
+            color: #055160;
+            font-weight: 700;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .callout-content {
+            color: var(--gray-900);
+        }
+        
+        /* Step Cards */
+        .step-card {
+            margin: 15px 0;
+            padding: 15px 20px;
+            background-color: var(--gray-100);
+            border: 1px solid var(--gray-200);
+            border-left: 4px solid var(--primary);
+            border-radius: 4px;
+            page-break-inside: avoid;
+        }
+        
+        .step-number {
+            display: inline-block;
+            width: 28px;
+            height: 28px;
+            background-color: var(--primary);
+            color: white;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 28px;
+            font-weight: 700;
+            margin-right: 10px;
+        }
+        
+        .step-title {
+            font-weight: 700;
+            color: var(--primary);
+            font-size: 12pt;
+        }
+        
+        .step-content {
+            margin-top: 10px;
+            margin-left: 38px;
+        }
+        
+        /* Tables */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            font-size: 10pt;
+            page-break-inside: avoid;
+        }
+        
+        thead {
+            background-color: var(--primary);
+            color: white;
+        }
+        
+        th {
+            padding: 10px;
+            text-align: left;
+            font-weight: 600;
+            border: 1px solid var(--primary);
+        }
+        
+        td {
+            padding: 8px 10px;
+            border: 1px solid var(--gray-200);
+        }
+        
+        tbody tr:nth-child(even) {
+            background-color: var(--gray-100);
+        }
+        
+        tbody tr:hover {
+            background-color: #e7f1ff;
+        }
+        
+        /* Screenshot Marker */
+        .screenshot {
+            margin: 25px 0;
+            padding: 30px;
+            background: linear-gradient(to bottom, var(--gray-100) 0%, #ffffff 100%);
+            border: 2px dashed var(--gray-600);
+            border-radius: 8px;
+            text-align: center;
+            color: var(--gray-600);
+            font-style: italic;
+            page-break-inside: avoid;
+        }
+        
+        .screenshot::before {
+            content: "🖼️";
+            display: block;
+            font-size: 40pt;
+            margin-bottom: 10px;
+        }
+        
+        /* Checklist */
+        .checklist {
+            list-style: none;
+            margin-left: 0;
+        }
+        
+        .checklist li {
+            margin: 8px 0;
+            padding-left: 30px;
+            position: relative;
+        }
+        
+        .checklist li::before {
+            content: "☐";
+            position: absolute;
+            left: 5px;
+            font-size: 14pt;
+            color: var(--primary);
+        }
+        
+        /* Print Button */
+        .print-button {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 5px 9px;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 11pt;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            z-index: 1000;
+        }
+        
+        .print-button:hover {
+            background-color: #0b5ed7;
+        }
+        
+        /* Print Styles */
+        @media print {
+            body {
+                background: white;
+                font-size: 10pt;
+            }
+            
+            .container {
+                max-width: 100%;
+                padding: 0;
+            }
+            
+            .print-button {
+                display: none !important;
+            }
+            
+            h1 {
+                page-break-before: always;
+            }
+            
+            h1:first-of-type {
+                page-break-before: auto;
+            }
+            
+            h2, h3, h4 {
+                page-break-after: avoid;
+            }
+            
+            /* .callout, .step-card, table, .screenshot {
+                page-break-inside: avoid;
+            }
+             */
+            a {
+                color: var(--primary);
+                text-decoration: none;
+            }
+            
+            @page {
+                size: A4;
+                margin: 18mm;
+            }
+        }
+    </style>
+</head>
+<body>
+    <button class="print-button" onclick="window.print()">🖨️ Imprimir / Guardar PDF</button>
+    
+    <div class="container">
+        <!-- Cover Page -->
+        <div class="cover">
+            <div class="cover-header">
+                <h1 class="cover-title">MANUAL DE USUARIO</h1>
+                <h2 class="cover-subtitle">Módulo de Reevaluación de Proveedores</h2>
+            </div>
+            
+            <div class="cover-info">
+                <p><strong>Sistema de Gestión Integral</strong></p>
+                <p>PABSA</p>
+                <br>
+                <p><strong>Dirigido a:</strong> Administradores Autorizados y Usuarios Evaluadores</p>
+            </div>
+            
+            <div class="cover-footer">
+                <p><strong>Versión:</strong> 1.0</p>
+                <p><strong>Fecha:</strong> Octubre 2026</p>
+                <p>Documento de Uso Interno</p>
+            </div>
+        </div>
+        
+        <!-- Table of Contents -->
+        <div class="toc">
+            <h1>ÍNDICE</h1>
+            <ol class="toc-list">
+                <li>
+                    <a href="#introduccion">
+                        <span>1. INTRODUCCIÓN</span>
+                        <span class="toc-dots"></span>
+                        <span>1</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="#conceptos">
+                        <span>2. CONCEPTOS CLAVE</span>
+                        <span class="toc-dots"></span>
+                        <span>2</span>
+                    </a>
+                    <ul class="toc-sublist">
+                        <li><a href="#conceptos"><span>2.1. Definiciones</span><span class="toc-dots"></span><span>2</span></a></li>
+                    </ul>
+                </li>
+                <li>
+                    <a href="#flujo">
+                        <span>3. FLUJO GENERAL</span>
+                        <span class="toc-dots"></span>
+                        <span>3</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="#antes">
+                        <span>4. ANTES DE COMENZAR</span>
+                        <span class="toc-dots"></span>
+                        <span>4</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="#administrador">
+                        <span>5. MANUAL DEL ADMINISTRADOR</span>
+                        <span class="toc-dots"></span>
+                        <span>5</span>
+                    </a>
+                    <ul class="toc-sublist">
+                        <li><a href="#admin-acceso"><span>5.1. Acceso al Módulo</span><span class="toc-dots"></span><span>5</span></a></li>
+                        <li><a href="#admin-categorias"><span>5.2. Gestión de Categorías</span><span class="toc-dots"></span><span>5</span></a></li>
+                        <li><a href="#admin-proveedores"><span>5.3. Registro de Proveedores</span><span class="toc-dots"></span><span>6</span></a></li>
+                        <li><a href="#admin-formatos"><span>5.4. Asignar Categoría al Formato</span><span class="toc-dots"></span><span>6</span></a></li>
+                        <li><a href="#admin-asignacion"><span>5.5. Asignación de Formatos a Usuarios</span><span class="toc-dots"></span><span>8</span></a></li>
+                    </ul>
+                </li>
+                <li>
+                    <a href="#usuario">
+                        <span>6. MANUAL DEL USUARIO EVALUADOR</span>
+                        <span class="toc-dots"></span>
+                        <span>9</span>
+                    </a>
+                    <ul class="toc-sublist">
+                        <li><a href="#user-acceso"><span>6.1. Acceso</span><span class="toc-dots"></span><span>9</span></a></li>
+                        <li><a href="#user-seleccion"><span>6.2. Selección del Formato</span><span class="toc-dots"></span><span>9</span></a></li>
+                        <li><a href="#user-llenado"><span>6.3. Llenado del Formato</span><span class="toc-dots"></span><span>9</span></a></li>
+                        <li><a href="#user-despues"><span>6.4. Después de Guardar</span><span class="toc-dots"></span><span>10</span></a></li>
+                        <li><a href="#user-multiarea"><span>6.5. Formatos Multi-área</span><span class="toc-dots"></span><span>10</span></a></li>
+                    </ul>
+                </li>
+                <li>
+                    <a href="#estadisticas">
+                        <span>7. ESTADÍSTICAS Y EXPORTACIÓN</span>
+                        <span class="toc-dots"></span>
+                        <span>11</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="#troubleshooting">
+                        <span>8. SOLUCIÓN DE PROBLEMAS</span>
+                        <span class="toc-dots"></span>
+                        <span>12</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="#buenas">
+                        <span>9. BUENAS PRÁCTICAS</span>
+                        <span class="toc-dots"></span>
+                        <span>13</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="#glosario">
+                        <span>10. GLOSARIO Y CHECKLIST RÁPIDO</span>
+                        <span class="toc-dots"></span>
+                        <span>14</span>
+                    </a>
+                </li>
+            </ol>
+        </div>
+        
+        <!-- 1. Introducción -->
+        <h1 id="introduccion">1. INTRODUCCIÓN</h1>
+        
+        <h2>1.1. Objetivo</h2>
+        <p>Este manual tiene como objetivo guiar tanto al administrador autorizado como al usuario evaluador en el uso correcto del módulo de Reevaluación de Proveedores, desde la configuración inicial hasta el llenado, consulta e interpretación de resultados.</p>
+        
+        <h2>1.2. Alcance</h2>
+        <p>Este documento abarca:</p>
+        <ul>
+            <li>Configuración de categorías y proveedores</li>
+            <li>Asignación de categorías a formatos de reevaluación</li>
+            <li>Asignación de formatos a usuarios</li>
+            <li>Llenado de formatos de reevaluación</li>
+            <li>Funcionamiento de formatos multi-área</li>
+            <li>Consulta de historial y detalle de reevaluaciones</li>
+            <li>Estadísticas y exportación a Excel/PDF</li>
+        </ul>
+        
+        <h2>1.3. Dirigido a</h2>
+        <ul>
+            <li><strong>Administrador Autorizado:</strong> Usuario con permisos para gestionar proveedores, categorías, formatos y asignaciones.</li>
+            <li><strong>Usuario Evaluador:</strong> Usuario asignado a uno o varios formatos para realizar la evaluación de proveedores.</li>
+        </ul>
+        
+        <div class="callout callout-info">
+            <div class="callout-title">ℹ️ Información</div>
+            <div class="callout-content">
+                El menú <strong>Reevaluación</strong> solo aparece para el administrador autorizado. Si no lo visualiza, deberá solicitar acceso al responsable del sistema.
+            </div>
+        </div>
+        
+        <!-- 2. Conceptos Clave -->
+        <h1 id="conceptos">2. CONCEPTOS CLAVE</h1>
+        
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 25%;">Concepto</th>
+                    <th>Definición</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>Proveedor</strong></td>
+                    <td>Empresa o entidad que será evaluada mediante un formato de reevaluación.</td>
+                </tr>
+                <tr>
+                    <td><strong>Categoría de Proveedor</strong></td>
+                    <td>Agrupación que permite filtrar qué proveedores aparecen para cada formato de reevaluación.</td>
+                </tr>
+                <tr>
+                    <td><strong>Formato de Reevaluación</strong></td>
+                    <td>Lista de verificación o formulario con criterios, pesos y opciones para evaluar a un proveedor.</td>
+                </tr>
+                <tr>
+                    <td><strong>Criterio</strong></td>
+                    <td>Elemento o aspecto a evaluar dentro de un formato (puede ser de tipo Radio o Numérico).</td>
+                </tr>
+                <tr>
+                    <td><strong>Cálculo Ponderado</strong></td>
+                    <td>Se pondera cada criterio según su peso. El total se calcula con base al valor de las opciones y el porcentaje del peso.</td>
+                </tr>
+                <tr>
+                    <td><strong>Cálculo por Puntos</strong></td>
+                    <td>Se suman directamente los puntos obtenidos en cada criterio.</td>
+                </tr>
+                <tr>
+                    <td><strong>Umbral Aprobado / Condicionado</strong></td>
+                    <td>Porcentajes o valores mínimos para asignar el dictamen: Aprobado, Condicionado o No Aprobado.</td>
+                </tr>
+                <tr>
+                    <td><strong>Dictamen</strong></td>
+                    <td>Resultado final de la evaluación: Aprobado, Condicionado o No Aprobado.</td>
+                </tr>
+                <tr>
+                    <td><strong>Folio</strong></td>
+                    <td>Identificador único de cada evaluación realizada.</td>
+                </tr>
+                <tr>
+                    <td><strong>Formato Multi-área</strong></td>
+                    <td>Formato que se evalúa por partes entre diferentes áreas o departamentos. La calificación final se genera al completar todas las áreas.</td>
+                </tr>
+            </tbody>
+        </table>
+        
+        <!-- 3. Flujo General -->
+        <h1 id="flujo">3. FLUJO GENERAL</h1>
+        
+        <div class="step-card">
+            <span class="step-number">1</span>
+            <span class="step-title">Crear Categorías</span>
+            <div class="step-content">
+                <p>Administrar las categorías de proveedores desde <strong>Proveedores > Categorías</strong>.</p>
+            </div>
+        </div>
+        
+        <div class="step-card">
+            <span class="step-number">2</span>
+            <span class="step-title">Registrar Proveedores</span>
+            <div class="step-content">
+                <p>Agregar proveedores desde <strong>Proveedores > Agregar Proveedor</strong>, asignando la categoría correspondiente.</p>
+            </div>
+        </div>
+        
+        <div class="step-card">
+            <span class="step-number">3</span>
+            <span class="step-title">Asignar Categoría al Formato</span>
+            <div class="step-content">
+                <p>Desde <strong>Reevaluación > Gestión de formatos</strong>, editar el formato y asignarle la categoría, configurar umbrales y verificar criterios.</p>
+            </div>
+        </div>
+        
+        <div class="step-card">
+            <span class="step-number">4</span>
+            <span class="step-title">Verificar Estado del Formato</span>
+            <div class="step-content">
+                <p>Asegurarse de que el formato se encuentre <strong>Activo</strong> para que pueda ser utilizado.</p>
+            </div>
+        </div>
+        
+        <div class="step-card">
+            <span class="step-number">5</span>
+            <span class="step-title">Asignar Formatos a Usuarios</span>
+            <div class="step-content">
+                <p>Desde <strong>Reevaluación > Asignación a usuarios</strong>, asignar los formatos correspondientes. Los formatos multi-área se asignan automáticamente por área.</p>
+            </div>
+        </div>
+        
+        <div class="step-card">
+            <span class="step-number">6</span>
+            <span class="step-title">Realizar Evaluación</span>
+            <div class="step-content">
+                <p>El usuario evaluador accede a <strong>Formatos de Reevaluación</strong>, selecciona el formato y llena la evaluación.</p>
+            </div>
+        </div>
+        
+        <div class="step-card">
+            <span class="step-number">7</span>
+            <span class="step-title">Consulta y Seguimiento</span>
+            <div class="step-content">
+                <p>Revisar <strong>Historial</strong>, <strong>Detalle</strong> y <strong>Estadísticas</strong> según los permisos.</p>
+            </div>
+        </div>
+        
+        <!-- 4. Antes de Comenzar -->
+        <h1 id="antes">4. ANTES DE COMENZAR</h1>
+        
+        <p>Antes de asignar un formato a un usuario, verifique lo siguiente:</p>
+        
+        <ul class="checklist">
+            <li>Existe la categoría de proveedor para ese formato</li>
+            <li>Hay al menos un proveedor registrado en esa categoría</li>
+            <li>El formato tiene la categoría asignada correctamente</li>
+            <li>El formato está marcado como <strong>Activo</strong></li>
+            <li>Los criterios y pesos están configurados (suma de pesos = 100%)</li>
+            <li>Las opciones de respuesta están definidas</li>
+            <li>El usuario tiene asignado el formato, o pertenece al departamento para formatos multi-área</li>
+            <li>Si es multi-área, el usuario tiene departamento registrado</li>
+        </ul>
+        
+        <div class="callout callout-importante">
+            <div class="callout-title">⚠️ Importante</div>
+            <div class="callout-content">
+                <strong>Los formatos no se crean desde esta interfaz.</strong> Si un formato requerido no existe, deberá solicitarlo al responsable del sistema. Solo es posible editar formatos ya existentes.
+            </div>
+        </div>
+        
+        <!-- 5. Manual del Administrador -->
+        <h1 id="administrador">5. MANUAL DEL ADMINISTRADOR</h1>
+        
+        <h2 id="admin-acceso">5.1. Acceso al Módulo</h2>
+        <p>Para acceder al módulo de reevaluación:</p>
+        <ol>
+            <li>Iniciar sesión con una cuenta con permisos de administrador autorizado.</li>
+            <li>Localizar el menú <strong>Proveedores</strong> y el menú <strong>Reevaluación</strong> en la barra de navegación.</li>
+        </ol>
+        
+        <!-- <div class="screenshot">[CAPTURA 01: Menú superior con opciones Proveedores y Reevaluación]</div> -->
+        
+        <h2 id="admin-categorias">5.2. Gestión de Categorías</h2>
+        <p><strong>Ruta:</strong> Proveedores > Categorías</p>
+        
+        <h3>Crear una categoría</h3>
+        <div class="step-card">
+            <span class="step-number">1</span>
+            <span class="step-title">Nueva categoría</span>
+            <div class="step-content">
+                <p>En el campo "Nombre de la categoría", ingresar el nombre deseado.</p>
+            </div>
+        </div>
+        <div class="step-card">
+            <span class="step-number">2</span>
+            <span class="step-title">Agregar</span>
+            <div class="step-content">
+                <p>Presionar el botón <strong>Agregar categoría</strong>.</p>
+            </div>
+        </div>
+        
+        <h3>Editar o eliminar una categoría</h3>
+        <ul>
+            <li><strong>Editar:</strong> Modificar el nombre directamente en la tabla y presionar el botón de guardar.</li>
+            <li><strong>Eliminar:</strong> Presionar el botón de papelera. Solo es posible eliminar categorías que <strong>no tengan proveedores asignados</strong>.</li>
+        </ul>
+        
+        <!-- <div class="screenshot">[CAPTURA 02: Modal o vista de Gestión de Categorías]</div> -->
+        
+        <div class="callout callout-importante">
+            <div class="callout-title">⚠️ Importante</div>
+            <div class="callout-content">
+                No es posible eliminar una categoría si existen proveedores asociados a ella. Primero deberá reasignar o eliminar dichos proveedores.
+            </div>
+        </div>
+        
+        <h2 id="admin-proveedores">5.3. Registro de Proveedores</h2>
+        <p><strong>Ruta:</strong> Proveedores > Agregar Proveedor</p>
+        
+        <h3>Agregar un proveedor</h3>
+        <ol>
+            <li>Completar el campo <strong>Nombre del Proveedor</strong> (obligatorio).</li>
+            <li>Completar el campo <strong>Descripción</strong> (opcional, según sea necesario).</li>
+            <li>Seleccionar la <strong>Categoría</strong> correspondiente (obligatorio).</li>
+            <li>Presionar <strong>Guardar</strong>.</li>
+        </ol>
+        
+        <h3>Administrar proveedores existentes</h3>
+        <p>Desde la tabla de proveedores se pueden:</p>
+        <ul>
+            <li><strong>Editar:</strong> Usar el botón de lápiz para modificar nombre, descripción o categoría.</li>
+            <li><strong>Eliminar:</strong> Usar el botón de papelera.</li>
+            <li><strong>Ver:</strong> Consultar la información del proveedor.</li>
+        </ul>
+        
+        <!-- <div class="screenshot">[CAPTURA 03: Modal Agregar Proveedor]</div>
+        <div class="screenshot">[CAPTURA 04: Tabla de proveedores registrados]</div>
+         -->
+        <div class="callout callout-importante">
+            <div class="callout-title">⚠️ Importante</div>
+            <div class="callout-content">
+                Si un proveedor ya ha sido utilizado en alguna reevaluación, es posible que el sistema restrinja su eliminación para mantener la integridad histórica.
+            </div>
+        </div>
+        
+        <h2 id="admin-formatos">5.4. Asignar Categoría al Formato</h2>
+        <p><strong>Ruta:</strong> Reevaluación > Gestión de formatos</p>
+        
+        <p>Los formatos ya se encuentran registrados en el sistema. La labor del administrador es revisar su configuración, asignarles la categoría correcta y mantenerlos activos.</p>
+        
+        <h3>Editar un formato</h3>
+        <ol>
+            <li>Localizar el formato deseado en la tabla.</li>
+            <li>Presionar el botón de <strong>Editar</strong>.</li>
+            <li>Revisar la información general y la configuración.</li>
+        </ol>
+        
+        <h3>Campos de configuración</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Campo</th>
+                    <th>Descripción</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>Nombre</strong></td>
+                    <td>Nombre del formato de reevaluación.</td>
+                </tr>
+                <tr>
+                    <td><strong>Código</strong></td>
+                    <td>Código del formato (ej. FO/GP/CP/...)</td>
+                </tr>
+                <tr>
+                    <td><strong>Versión</strong></td>
+                    <td>Versión vigente del formato.</td>
+                </tr>
+                <tr>
+                    <td><strong>Vigencia</strong></td>
+                    <td>Fecha o periodo de vigencia.</td>
+                </tr>
+                <tr>
+                    <td><strong>Tipo de cálculo</strong></td>
+                    <td>Ponderado o Por Puntos.</td>
+                </tr>
+                <tr>
+                    <td><strong>Categoría de proveedor</strong></td>
+                    <td><strong>Obligatorio.</strong> Determina qué proveedores aparecerán al llenar el formato.</td>
+                </tr>
+                <tr>
+                    <td><strong>Umbral Aprobado</strong></td>
+                    <td>Valor mínimo para obtener dictamen Aprobado.</td>
+                </tr>
+                <tr>
+                    <td><strong>Umbral Condicionado</strong></td>
+                    <td>Valor mínimo para obtener dictamen Condicionado.</td>
+                </tr>
+                <tr>
+                    <td><strong>Campos adicionales</strong></td>
+                    <td>Activar Planta, Departamento o Producto / Servicio según aplique.</td>
+                </tr>
+                <tr>
+                    <td><strong>Activo</strong></td>
+                    <td>Debe estar activo para que el formato sea visible y utilizable.</td>
+                </tr>
+            </tbody>
+        </table>
+        
+        <h3>Criterios, pesos y opciones</h3>
+        <ul>
+            <li>Agregar, editar o eliminar criterios.</li>
+            <li>Asignar <strong>peso</strong> a cada criterio.</li>
+            <li><strong>La suma total de los pesos debe ser 100%.</strong></li>
+            <li>Para criterios <strong>Radio</strong>, definir las opciones con su etiqueta y valor.</li>
+            <li>Para criterios <strong>Numéricos</strong>, configurar el comportamiento según el formato.</li>
+            <li>Para formatos <strong>multi-área</strong>, asignar el departamento correspondiente a cada criterio.</li>
+        </ul>
+        
+        <h3>Guardar y verificar</h3>
+        <ol>
+            <li>Presionar <strong>Guardar cambios</strong>.</li>
+            <li>Utilizar <strong>Vista previa</strong> para verificar el aspecto del formulario antes de ponerlo en uso.</li>
+        </ol>
+        
+        <!-- <div class="screenshot">[CAPTURA 05: Menú Reevaluación > Gestión de formatos]</div>
+        <div class="screenshot">[CAPTURA 06: Pantalla Editar Formato - Encabezado y Configuración]</div>
+        <div class="screenshot">[CAPTURA 07: Sección de Criterios, Pesos y Opciones]</div>
+         -->
+        <div class="callout callout-importante">
+            <div class="callout-title">⚠️ Importante</div>
+            <div class="callout-content">
+                <ul>
+                    <li>Si el formato no tiene categoría asignada, no aparecerán proveedores al momento de llenar.</li>
+                    <li>Si la suma de pesos es distinta a 100%, revise la configuración antes de asignarlo.</li>
+                    <li>La firma es automática con el nombre del usuario; no existe captura manual de firma.</li>
+                </ul>
+            </div>
+        </div>
+        
+        <h2 id="admin-asignacion">5.5. Asignación de Formatos a Usuarios</h2>
+        <p><strong>Ruta:</strong> Reevaluación > Asignación a usuarios</p>
+        
+        <div class="step-card">
+            <span class="step-number">1</span>
+            <span class="step-title">Seleccionar usuario</span>
+            <div class="step-content">
+                <p>En el paso 1, seleccionar el usuario al que se le asignarán los formatos.</p>
+            </div>
+        </div>
+        
+        <div class="step-card">
+            <span class="step-number">2</span>
+            <span class="step-title">Seleccionar formatos</span>
+            <div class="step-content">
+                <p>En el paso 2, marcar los formatos activos que desea asignar. Puede usar <strong>Marcar todas</strong> o <strong>Desmarcar todas</strong> según sea necesario.</p>
+            </div>
+        </div>
+        
+        <div class="step-card">
+            <span class="step-number">3</span>
+            <span class="step-title">Guardar asignación</span>
+            <div class="step-content">
+                <p>Presionar <strong>Guardar asignación</strong> para aplicar los cambios.</p>
+            </div>
+        </div>
+        
+        <h3>Consideraciones importantes</h3>
+        <ul>
+            <li>Solo se muestran <strong>formatos activos</strong> para asignación manual.</li>
+            <li>Los <strong>formatos por área / multi-área</strong> aparecen marcados como "Por área" y se encuentran deshabilitados para asignación manual. Estos se habilitan automáticamente para los usuarios de ese departamento.</li>
+            <li>Es posible quitar formatos asignados anteriormente al desmarcarlos y guardar.</li>
+            <li>La asignación se registra en el historial del sistema.</li>
+        </ul>
+        
+        <!-- <div class="screenshot">[CAPTURA 08: Asignación de formatos - Paso 1: Selección de usuario]</div>
+        <div class="screenshot">[CAPTURA 09: Asignación de formatos - Paso 2: Selección de formatos]</div>
+         -->
+        <!-- 6. Manual del Usuario Evaluador -->
+        <h1 id="usuario">6. MANUAL DEL USUARIO EVALUADOR</h1>
+        
+        <h2 id="user-acceso">6.1. Acceso</h2>
+        <p>Para acceder a sus formatos:</p>
+        <ol>
+            <li>Iniciar sesión con su usuario.</li>
+            <li>Seleccionar <strong>Formatos de Reevaluación</strong> desde el menú principal.</li>
+        </ol>
+        
+        <h2 id="user-seleccion">6.2. Selección del Formato</h2>
+        <p>En la pantalla <strong>Mis Formatos de Reevaluación</strong> se mostrarán:</p>
+        <ul>
+            <li>Formatos asignados manualmente.</li>
+            <li>Formatos multi-área disponibles para su departamento.</li>
+        </ul>
+        <p>Cada tarjeta muestra: nombre, código, versión, vigencia y número de criterios.</p>
+        
+        <!-- <div class="screenshot">[CAPTURA 10: Pantalla Mis Formatos de Reevaluación]</div> -->
+        
+        <h2 id="user-llenado">6.3. Llenado del Formato</h2>
+        <p>Al seleccionar un formato, se abrirá el formulario correspondiente.</p>
+        
+        <h3>Encabezado</h3>
+        <ol>
+            <li><strong>Proveedor:</strong> Seleccionar el proveedor a evaluar. Solo aparecerán proveedores de la categoría asignada al formato.</li>
+            <li><strong>Fecha de evaluación:</strong> Verificar o ajustar la fecha (por defecto es la fecha actual).</li>
+            <li><strong>Campos adicionales:</strong> Si el formato lo solicita, llenar Planta, Departamento o Producto / Servicio.</li>
+        </ol>
+        
+        <h3>Criterios y calificación</h3>
+        <ol>
+            <li>Responder cada criterio según corresponda (selección única o valores numéricos).</li>
+            <li>El sistema calcula automáticamente la calificación total y el dictamen conforme a los umbrales configurados.</li>
+            <li>Agregar <strong>Observaciones</strong> si considera necesario.</li>
+        </ol>
+        
+        <h3>Firma y guardado</h3>
+        <p>El campo <strong>Firma (Evaluó)</strong> se llena automáticamente con el nombre del usuario autenticado. No es necesario capturar una firma manual.</p>
+        
+        <p>Al finalizar:</p>
+        <ul>
+            <li><strong>Imprimir:</strong> Permite imprimir el formato o guardar como PDF desde el navegador.</li>
+            <li><strong>Guardar reevaluación:</strong> Guarda la evaluación y redirige al historial.</li>
+            <li><strong>Cancelar:</strong> Regresa sin guardar.</li>
+        </ul>
+        
+        <!-- <div class="screenshot">[CAPTURA 11: Formulario de Reevaluación - Encabezado y Criterios]</div>
+        <div class="screenshot">[CAPTURA 12: Calificación total, Dictamen y Firma]</div>
+         -->
+        <div class="callout callout-importante">
+            <div class="callout-title">⚠️ Importante</div>
+            <div class="callout-content">
+                <ul>
+                    <li>Si el formato tiene categoría asignada, es obligatorio seleccionar un proveedor de esa categoría.</li>
+                    <li>Todos los criterios obligatorios deben ser respondidos para poder guardar.</li>
+                    <li>El sistema recalcula el puntaje en el servidor al guardar, garantizando la correcta aplicación de umbrales.</li>
+                </ul>
+            </div>
+        </div>
+        
+        <h2 id="user-despues">6.4. Después de Guardar</h2>
+        <p>Una vez guardada la evaluación:</p>
+        <ul>
+            <li>Será redirigido a <strong>Historial de Reevaluaciones</strong>.</li>
+            <li>El registro aparecerá en la parte superior (más reciente primero).</li>
+            <li>Podrá visualizar el <strong>Detalle</strong> de la evaluación.</li>
+            <li>Desde el detalle podrá <strong>Imprimir</strong> el formato.</li>
+        </ul>
+        
+        <!-- <div class="screenshot">[CAPTURA 13: Historial de Reevaluaciones y Detalle]</div> -->
+        
+        <h2 id="user-multiarea">6.5. Formatos Multi-área</h2>
+        <p>Los formatos multi-área permiten que diferentes departamentos participen en la evaluación de un mismo proveedor mediante un folio compartido.</p>
+        
+        <h3>Inicio de folio</h3>
+        <ol>
+            <li>Desde <strong>Formatos de Reevaluación</strong>, seleccionar el formato multi-área.</li>
+            <li>Completar los datos compartidos (Proveedor, Fecha y campos adicionales si aplica).</li>
+            <li>Responder únicamente los criterios correspondientes a su área.</li>
+            <li>Guardar su parte.</li>
+        </ol>
+        
+        <h3>Participación posterior</h3>
+        <ol>
+            <li>Si ya existe un folio abierto para ese proveedor, el sistema mostrará la opción para agregar su aporte.</li>
+            <li>Solo se mostrarán los criterios pendientes para su área.</li>
+            <li>Una vez que <strong>todas las áreas</strong> hayan registrado su parte, el sistema calculará la calificación total y el dictamen.</li>
+        </ol>
+        
+        <div class="callout callout-info">
+            <div class="callout-title">ℹ️ Información</div>
+            <div class="callout-content">
+                <ul>
+                    <li>Si guarda su parte y el folio queda pendiente, aparecerá el mensaje: <em>"Tu parte se registró correctamente. El folio queda pendiente de las demás áreas."</em></li>
+                    <li>Si al guardar se completa el folio, aparecerá la calificación final y el dictamen.</li>
+                    <li>No es posible registrar dos aportes del mismo área en un mismo folio.</li>
+                </ul>
+            </div>
+        </div>
+        
+        <!-- <div class="screenshot">[CAPTURA 14: Formulario Multi-área - Folio compartido]</div> -->
+        
+        <!-- 7. Estadísticas y Exportación -->
+        <h1 id="estadisticas">7. ESTADÍSTICAS Y EXPORTACIÓN</h1>
+        
+        <p>El sistema cuenta con módulos de estadísticas para el seguimiento de las reevaluaciones realizadas.</p>
+        
+        <h2>7.1. Estadísticas para Administrador</h2>
+        <p><strong>Ruta:</strong> Reevaluación > Estadísticas</p>
+        
+        <p>Permite visualizar el comportamiento global con filtros avanzados:</p>
+        <ul>
+            <li><strong>Formato:</strong> Filtrar por formato específico.</li>
+            <li><strong>Categoría:</strong> Filtrar por categoría de proveedor.</li>
+            <li><strong>Proveedor:</strong> Filtrar por proveedor.</li>
+            <li><strong>Rango de fechas:</strong> Filtrar por periodo de evaluación.</li>
+            <li><strong>Dictamen:</strong> Filtrar por Aprobado, Condicionado o No Aprobado.</li>
+        </ul>
+        
+        <p>Acciones disponibles:</p>
+        <ul>
+            <li><strong>Filtrar:</strong> Aplica los filtros seleccionados.</li>
+            <li><strong>Limpiar:</strong> Restablece todos los filtros.</li>
+            <li><strong>Exportar a Excel:</strong> Genera archivo Excel con los resultados filtrados.</li>
+            <li><strong>Exportar a PDF:</strong> Genera reporte en PDF.</li>
+        </ul>
+        
+        <h2>7.2. Estadísticas para Usuario</h2>
+        <p>Los usuarios pueden consultar sus propias estadísticas desde el menú correspondiente, visualizando únicamente las evaluaciones que ellos han realizado.</p>
+        
+        <h2>7.3. Información mostrada</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Indicador</th>
+                    <th>Descripción</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>Total de evaluaciones</strong></td>
+                    <td>Número de registros encontrados con los filtros aplicados.</td>
+                </tr>
+                <tr>
+                    <td><strong>Promedio general</strong></td>
+                    <td>Promedio de calificaciones de las evaluaciones.</td>
+                </tr>
+                <tr>
+                    <td><strong>Por dictamen</strong></td>
+                    <td>Conteo de evaluaciones por Aprobado, Condicionado o No Aprobado.</td>
+                </tr>
+                <tr>
+                    <td><strong>Por formato</strong></td>
+                    <td>Desglose por tipo de formato.</td>
+                </tr>
+                <tr>
+                    <td><strong>Por proveedor</strong></td>
+                    <td>Desglose por proveedor evaluado.</td>
+                </tr>
+                <tr>
+                    <td><strong>Tendencia mensual</strong></td>
+                    <td>Evolución de evaluaciones por mes.</td>
+                </tr>
+            </tbody>
+        </table>
+        
+        <!-- <div class="screenshot">[CAPTURA 15: Pantalla de Estadísticas con filtros y exportación]</div> -->
+        
+        <!-- 8. Solución de Problemas -->
+        <h1 id="troubleshooting">8. SOLUCIÓN DE PROBLEMAS</h1>
+        
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 30%;">Problema</th>
+                    <th style="width: 35%;">Posible causa</th>
+                    <th style="width: 35%;">Solución</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>No aparecen proveedores en el formulario</strong></td>
+                    <td>El formato no tiene categoría asignada, o la categoría no tiene proveedores.</td>
+                    <td>Verificar categoría del formato en <strong>Gestión de formatos</strong>. Asegurar que existan proveedores en esa categoría.</td>
+                </tr>
+                <tr>
+                    <td><strong>El formato no aparece en "Mis formatos"</strong></td>
+                    <td>No está asignado al usuario, está inactivo, o es multi-área y el usuario no pertenece al departamento.</td>
+                    <td>Verificar asignación desde <strong>Asignación a usuarios</strong>. Verificar estado <strong>Activo</strong>. Verificar departamento del usuario.</td>
+                </tr>
+                <tr>
+                    <td><strong>No puedo guardar la evaluación</strong></td>
+                    <td>Faltan criterios obligatorios por responder.</td>
+                    <td>Revisar que todos los criterios tengan respuesta seleccionada o valor capturado.</td>
+                </tr>
+                <tr>
+                    <td><strong>El dictamen no parece correcto</strong></td>
+                    <td>Umbrales mal configurados o pesos incorrectos.</td>
+                    <td>Revisar umbrales Aprobado/Condicionado y suma de pesos en edición del formato.</td>
+                </tr>
+                <tr>
+                    <td><strong>No puedo eliminar una categoría</strong></td>
+                    <td>Existen proveedores asignados a esa categoría.</td>
+                    <td>Reasignar o eliminar los proveedores primero.</td>
+                </tr>
+                <tr>
+                    <td><strong>No puedo eliminar un proveedor</strong></td>
+                    <td>El proveedor ya fue utilizado en evaluaciones.</td>
+                    <td>El sistema protege el historial. No es posible eliminar proveedores con evaluaciones registradas.</td>
+                </tr>
+                <tr>
+                    <td><strong>Formato multi-área no permite guardar completo</strong></td>
+                    <td>Faltan aportes de otras áreas.</td>
+                    <td>Esperar a que las demás áreas registren su parte. El folio se completa automáticamente cuando todas hayan participado.</td>
+                </tr>
+                <tr>
+                    <td><strong>No aparece el menú "Reevaluación"</strong></td>
+                    <td>Cuenta sin permisos de administrador autorizado.</td>
+                    <td>Solicitar acceso al administrador del sistema.</td>
+                </tr>
+                <tr>
+                    <td><strong>Los botones "Filtrar" o "Limpiar" no se ven bien</strong></td>
+                    <td>Configuración visual antigua (ya corregido)</td>
+                    <td>Actualizar la página. Si persiste, reportar al responsable del sistema.</td>
+                </tr>
+            </tbody>
+        </table>
+        
+        <!-- 9. Buenas Prácticas -->
+        <h1 id="buenas">9. BUENAS PRÁCTICAS</h1>
+        
+        <ul>
+            <li><strong>Orden correcto:</strong> Crear categorías → Proveedores → Configurar formatos → Asignar usuarios.</li>
+            <li><strong>Revisar pesos:</strong> Siempre verificar que la suma de pesos sea exactamente 100% antes de activar el formato.</li>
+            <li><strong>Asignar categoría correcta:</strong> Asegurarse de asignar la categoría adecuada tanto al proveedor como al formato.</li>
+            <li><strong>Usar Vista previa:</strong> Antes de asignar un formato recién configurado, utilizar "Vista previa" para validar su funcionamiento.</li>
+            <li><strong>Gestionar formatos inactivos:</strong> Desactivar formatos que ya no se utilicen en lugar de eliminarlos.</li>
+            <li><strong>Verificar asignaciones:</strong> Antes de notificar a los usuarios, confirmar que tienen el formato asignado correctamente.</li>
+            <li><strong>Completar observaciones:</strong> Agregar observaciones cuando existan hallazgos relevantes.</li>
+            <li><strong>Usar filtros:</strong> Aprovechar los filtros de estadísticas para generar reportes específicos.</li>
+            <li><strong>Imprimir o guardar PDF:</strong> Utilizar la función de impresión para guardar evidencia de la evaluación.</li>
+            <li><strong>Coordinar multi-área:</strong> En formatos multi-área, comunicar a todas las áreas involucradas para asegurar que el folio se complete.</li>
+        </ul>
+        
+        <div class="callout callout-recomendacion">
+            <div class="callout-title">✅ Recomendación</div>
+            <div class="callout-content">
+                Mantener una nomenclatura clara para categorías y proveedores. Esto facilita la búsqueda y el filtrado en estadísticas.
+            </div>
+        </div>
+        
+        <!-- 10. Glosario y Checklist Rápido -->
+        <h1 id="glosario">10. GLOSARIO Y CHECKLIST RÁPIDO</h1>
+        
+        <h2>10.1. Glosario</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Término</th>
+                    <th>Significado</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>Aporte</strong></td>
+                    <td>Contribución de una área en un formato multi-área.</td>
+                </tr>
+                <tr>
+                    <td><strong>Dictamen</strong></td>
+                    <td>Resultado final: Aprobado, Condicionado o No Aprobado.</td>
+                </tr>
+                <tr>
+                    <td><strong>Folio</strong></td>
+                    <td>Número de identificación único de la reevaluación.</td>
+                </tr>
+                <tr>
+                    <td><strong>Formato por área</strong></td>
+                    <td>Sinónimo de formato multi-área.</td>
+                </tr>
+                <tr>
+                    <td><strong>Ponderado</strong></td>
+                    <td>Método de cálculo que considera el peso de cada criterio.</td>
+                </tr>
+                <tr>
+                    <td><strong>Umbral</strong></td>
+                    <td>Límite mínimo para asignar un dictamen.</td>
+                </tr>
+            </tbody>
+        </table>
+        
+        <h2>10.2. Checklist Rápido - Administrador</h2>
+        <ul class="checklist">
+            <li>Crear categoría</li>
+            <li>Registrar proveedor con categoría asignada</li>
+            <li>Editar formato y asignar categoría</li>
+            <li>Verificar criterios, pesos (suma 100%) y opciones</li>
+            <li>Configurar umbrales y campos adicionales</li>
+            <li>Activar formato</li>
+            <li>Vista previa exitosa</li>
+            <li>Asignar formato al usuario</li>
+        </ul>
+        
+        <h2>10.3. Checklist Rápido - Usuario Evaluador</h2>
+        <ul class="checklist">
+            <li>Acceder a "Formatos de Reevaluación"</li>
+            <li>Seleccionar formato correcto</li>
+            <li>Seleccionar proveedor</li>
+            <li>Verificar fecha</li>
+            <li>Responder todos los criterios</li>
+            <li>Agregar observaciones (si aplica)</li>
+            <li>Verificar calificación y dictamen</li>
+            <li>Guardar evaluación</li>
+            <li>Verificar en Historial</li>
+        </ul>
+        
+        <div style="margin-top: 60px; padding-top: 30px; border-top: 2px solid var(--gray-200); text-align: center; color: var(--gray-600); font-size: 9pt;">
+            <p><strong>Manual de Usuario - Módulo de Reevaluación de Proveedores</strong></p>
+            <p>Versión 1.0 | Octubre 2026 | PABSA</p>
+            <p>Documento de Uso Interno</p>
+        </div>
+    </div>
+</body>
+</html>

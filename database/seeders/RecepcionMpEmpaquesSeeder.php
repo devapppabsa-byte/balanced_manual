@@ -13,30 +13,36 @@ class RecepcionMpEmpaquesSeeder extends Seeder
 {
     public function run(): void
     {
-        $categoria = ProveedorCategoria::updateOrCreate(
-            ['nombre' => 'Materias Primas y Empaques'],
-            ['nombre' => 'Materias Primas y Empaques']
+        $categoria = ProveedorCategoria::firstOrCreate(
+            ['nombre' => 'Proveedor de MP']
         );
 
         $criterios = [
-            ['concepto' => 'Cumplimiento a especificaciones de calidad (40%)', 'peso' => 40, 'area' => 'calidad', 'opciones' => [
+            ['concepto' => 'Cumplimiento a especificaciones de calidad', 'peso' => 40, 'area' => 'calidad', 'opciones' => [
                 ['etiqueta' => 'Cumple especificación', 'valor' => 100],
                 ['etiqueta' => 'Cumple parcialmente', 'valor' => 80],
                 ['etiqueta' => 'No cumple (rechazo)', 'valor' => 0],
             ]],
-            ['concepto' => 'Precio pactado contra la factura (25%)', 'peso' => 25, 'area' => 'compras', 'opciones' => [
+            ['concepto' => 'Precio pactado contra la factura', 'peso' => 25, 'area' => 'compras', 'opciones' => [
                 ['etiqueta' => 'Cumple', 'valor' => 100],
                 ['etiqueta' => 'No cumple', 'valor' => 0],
             ]],
-            ['concepto' => 'Cumplimiento a tiempo pactado (25%)', 'peso' => 25, 'area' => 'compras', 'opciones' => [
+            ['concepto' => 'Cumplimiento a tiempo pactado', 'peso' => 25, 'area' => 'compras', 'opciones' => [
                 ['etiqueta' => 'Cumple en el día comprometido', 'valor' => 100],
                 ['etiqueta' => 'Desfase no mayor a dos días', 'valor' => 80],
                 ['etiqueta' => 'Desfase mayor a dos días', 'valor' => 60],
             ]],
-            ['concepto' => 'Entrega correcta de la documentación (10%)', 'peso' => 10, 'area' => 'bascula', 'opciones' => [
-                ['etiqueta' => 'Completa (Factura, Certificado, Fumigación)', 'valor' => 100],
-                ['etiqueta' => 'Parcial (falta algún documento)', 'valor' => 60],
-                ['etiqueta' => 'No entrega documentación', 'valor' => 0],
+            ['concepto' => 'Entrega correcta de la documentación - Factura del producto / Remisión', 'peso' => 4, 'area' => 'bascula', 'opciones' => [
+                ['etiqueta' => 'Sí', 'valor' => 100],
+                ['etiqueta' => 'No', 'valor' => 0],
+            ]],
+            ['concepto' => 'Entrega correcta de la documentación - Certificado de calidad', 'peso' => 4, 'area' => 'bascula', 'opciones' => [
+                ['etiqueta' => 'Sí', 'valor' => 100],
+                ['etiqueta' => 'No', 'valor' => 0],
+            ]],
+            ['concepto' => 'Entrega correcta de la documentación - Certificado de fumigación de la unidad', 'peso' => 2, 'area' => 'bascula', 'opciones' => [
+                ['etiqueta' => 'Sí', 'valor' => 100],
+                ['etiqueta' => 'No', 'valor' => 0],
             ]],
         ];
 

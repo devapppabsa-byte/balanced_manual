@@ -21,7 +21,7 @@
             <div class="row g-0"><div class="col-6 fw-bold">Código:</div><div class="col-6 text-end">{{ $f->codigo }}</div></div>
             <div class="row g-0"><div class="col-6 fw-bold">Versión:</div><div class="col-6 text-end">{{ $f->version }}</div></div>
             <div class="row g-0"><div class="col-6 fw-bold">Vigencia:</div><div class="col-6 text-end">{{ $f->vigencia }}</div></div>
-            <div class="row g-0"><div class="col-6 fw-bold">Página:</div><div class="col-6 text-end">1 de 1</div></div>
+            <div class="row g-0"><div class="col-6 fw-bold">Folio:</div><div class="col-6 text-end">#{{ $reevaluacion->folioCodigo() }}</div></div>
         </div>
     </div>
 
@@ -92,7 +92,11 @@
                         ? (float) ($opcionSel?->valor ?? 0)
                         : round($detalles->avg('puntos_obtenidos') ?? 0, 2);
                     if ($esPonderado) {
-                        $resultadoDisplay = number_format($resultadoBase, $resultadoBase == round($resultadoBase) ? 0 : 1);
+                        if ($criterio->tipo_entrada === 'numero') {
+                            $resultadoDisplay = number_format($resultadoBase, $resultadoBase == round($resultadoBase) ? 0 : 1);
+                        } else {
+                            $resultadoDisplay = number_format($resultadoBase, $resultadoBase == round($resultadoBase) ? 0 : 1);
+                        }
                     } else {
                         $resultadoDisplay = $criterio->peso > 0 ? round(($resultadoBase / $criterio->peso) * 100, 1) . '%' : '';
                     }
@@ -109,66 +113,69 @@
                             {{ $criterio->nombre }}
                             <span class="fw-bold ms-1">({{ $criterio->peso }}{{ $esPonderado ? '%' : ' pts' }})</span>
                         </div>
-                        <div class="col-3 border-end p-0">
+                        <div class="col-4 border-end p-0">
                             @if ($criterio->tipo_entrada === 'radio')
                                 @foreach ($criterio->opciones as $opcion)
-                                    <label class="radio-label {{ $opcionSel && $opcionSel->id === $opcion->id ? 'selected' : '' }}">
-                                        <input type="radio" class="eval-radio" @checked($opcionSel && $opcionSel->id === $opcion->id) disabled>
-                                        {{ $opcion->etiqueta }}
-                                    </label>
+                                    <div class="eval-option-row eval-option-row--evaluador">
+                                        <label class="radio-label {{ $opcionSel && $opcionSel->id === $opcion->id ? 'selected' : '' }}">
+                                            <input type="radio" class="eval-radio" @checked($opcionSel && $opcionSel->id === $opcion->id) disabled>
+                                            {{ $opcion->etiqueta }}
+                                        </label>
+                                        <div class="eval-option-points">{{ $opcion->es_no_aplica ? 'N/A' : $opcion->valor }}</div>
+                                    </div>
                                 @endforeach
                             @else
-                                <div class="p-2 d-flex flex-wrap gap-2">
-                                    @foreach ($detalles->sortBy('numero_fila') as $detalle)
-                                        <span class="badge bg-dark bg-opacity-10 text-dark">Fila {{ $detalle->numero_fila }}: {{ $detalle->puntos_obtenidos }}</span>
-                                    @endforeach
-                                    @if ($detalles->isEmpty())
-                                        <span class="text-muted text-x-small">—</span>
-                                    @endif
+                                <div class="eval-option-row eval-option-row--evaluador">
+                                    <div class="eval-option-numeric-left p-2 d-flex flex-wrap gap-2">
+                                        @foreach ($detalles->sortBy('numero_fila') as $detalle)
+                                            <span class="badge bg-dark bg-opacity-10 text-dark">Fila {{ $detalle->numero_fila }}: {{ $detalle->puntos_obtenidos }}</span>
+                                        @endforeach
+                                        @if ($detalles->isEmpty())
+                                            <span class="text-muted text-x-small">—</span>
+                                        @endif
+                                    </div>
+                                    <div class="eval-option-numeric-right">0 a {{ $esPonderado ? 100 : $criterio->peso }}</div>
                                 </div>
                             @endif
                         </div>
-                        <div class="col-1 border-end text-center">
-                            @if ($criterio->tipo_entrada === 'radio')
-                                @foreach ($criterio->opciones as $opcion)
-                                    <div class="p-2 border-bottom">{{ $opcion->valor }}</div>
-                                @endforeach
-                            @else
-                                <div class="p-2 text-x-small">0 a {{ $criterio->peso }}</div>
-                            @endif
-                        </div>
-                        <div class="col-2 d-flex align-items-center justify-content-center fw-bold">{{ $esPonderado ? number_format($apporte, 1) . '%' : number_format($apporte, $apporte == round($apporte) ? 0 : 2) }}</div>
+                        <div class="col-2 d-flex align-items-center justify-content-center fw-bold">@if($opcionSel && $opcionSel->es_no_aplica) N/A @else {{ $esPonderado ? number_format($apporte, 1) . '%' : number_format($apporte, $apporte == round($apporte) ? 0 : 2) }} @endif</div>
                     @else
                         <div class="col-4 border-end p-2 d-flex flex-column justify-content-center align-items-start">
                             {{ $criterio->nombre }}
                             <span class="fw-bold text-muted small ms-0 mt-1">({{ $criterio->peso }}{{ $esPonderado ? '%' : ' pts' }})</span>
                         </div>
-                        <div class="col-2 border-end p-0">
+                        <div class="col-4 border-end p-0">
                             @if ($criterio->tipo_entrada === 'radio')
                                 @foreach ($criterio->opciones as $opcion)
-                                    <label class="radio-label {{ $opcionSel && $opcionSel->id === $opcion->id ? 'selected' : '' }}">
-                                        <input type="radio" class="eval-radio" @checked($opcionSel && $opcionSel->id === $opcion->id) disabled>
-                                        {{ $opcion->etiqueta }}
-                                    </label>
+                                    <div class="eval-option-row">
+                                        <label class="radio-label {{ $opcionSel && $opcionSel->id === $opcion->id ? 'selected' : '' }}">
+                                            <input type="radio" class="eval-radio" @checked($opcionSel && $opcionSel->id === $opcion->id) disabled>
+                                            {{ $opcion->etiqueta }}
+                                        </label>
+                                        <div class="eval-option-points">{{ $opcion->es_no_aplica ? 'N/A' : $opcion->valor }}</div>
+                                    </div>
                                 @endforeach
                             @else
-                                <div class="p-2 d-flex flex-wrap gap-2">
-                                    @foreach ($detalles->sortBy('numero_fila') as $detalle)
-                                        <span class="badge bg-dark bg-opacity-10 text-dark">Fila {{ $detalle->numero_fila }}: {{ $detalle->puntos_obtenidos }}</span>
-                                    @endforeach
-                                    @if ($detalles->isEmpty())
-                                        <span class="text-muted text-x-small">—</span>
-                                    @endif
+                                @php
+                                    $capturaNumeroUnicoLecturaDoc = method_exists($f, 'capturaNumeroUnico') ? $f->capturaNumeroUnico($criterio) : ($f->codigo === 'FO/GP/CP/005/18' && $criterio->tipo_entrada === 'numero');
+                                @endphp
+                                <div class="eval-option-row">
+                                    <div class="eval-option-numeric-left p-2 d-flex flex-wrap gap-2">
+                                        @if ($capturaNumeroUnicoLecturaDoc)
+                                            @foreach ($detalles->sortBy('numero_fila') as $detalle)
+                                                <span class="badge bg-dark bg-opacity-10 text-dark">{{ $detalle->puntos_obtenidos }}</span>
+                                            @endforeach
+                                        @else
+                                            @foreach ($detalles->sortBy('numero_fila') as $detalle)
+                                                <span class="badge bg-dark bg-opacity-10 text-dark">Fila {{ $detalle->numero_fila }}: {{ $detalle->puntos_obtenidos }}</span>
+                                            @endforeach
+                                        @endif
+                                        @if ($detalles->isEmpty())
+                                            <span class="text-muted text-x-small">—</span>
+                                        @endif
+                                    </div>
+                                    <div class="eval-option-numeric-right">{{ $capturaNumeroUnicoLecturaDoc ? '1 a 100' : '0 a ' . ($esPonderado ? 100 : $criterio->peso) }}</div>
                                 </div>
-                            @endif
-                        </div>
-                        <div class="col-2 border-end text-center">
-                            @if ($criterio->tipo_entrada === 'radio')
-                                @foreach ($criterio->opciones as $opcion)
-                                    <div class="p-2 border-bottom">{{ $opcion->valor }}</div>
-                                @endforeach
-                            @else
-                                <div class="p-2 fw-bold">0 a {{ $criterio->peso }}</div>
                             @endif
                         </div>
                         <div class="col-2 border-end d-flex align-items-center justify-content-center fw-bold">{{ $esPonderado ? number_format($apporte, 1) . '%' : number_format($apporte, $apporte == round($apporte) ? 0 : 2) }}</div>

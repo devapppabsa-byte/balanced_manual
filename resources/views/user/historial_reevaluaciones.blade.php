@@ -92,7 +92,7 @@
                                     </div>
                                     <div class="flex-grow-1">
                                         <span class="fw-semibold">{{ $r->proveedor_nombre }}</span>
-                                        <small class="d-block text-muted">Folio #{{ $r->id }} · {{ $r->formato->nombre }} · {{ $r->formato->codigo }} / Ver. {{ $r->formato->version }}</small>
+                                        <small class="d-block text-muted">Folio #{{ $r->folioCodigo() }} · {{ $r->formato->nombre }} · {{ $r->formato->codigo }} / Ver. {{ $r->formato->version }}</small>
                                         @if ($r->producto)
                                             <small class="d-block text-muted">Producto: {{ $r->producto }}</small>
                                         @endif

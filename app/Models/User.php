@@ -62,6 +62,11 @@ class User extends Authenticatable
         return $this->hasMany(FormatoReevaluacionUsuario::class, 'id_user');
     }
 
+    public function reacciones()
+    {
+        return $this->hasMany(PublicacionReaccion::class, 'id_user');
+    }
+
     
 
 

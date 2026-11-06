@@ -1,5 +1,5 @@
 @extends('plantilla')
-@section('title', 'Llenar formato - ' . $formato->nombre)
+@section('title', ($reevaluacion ? 'Folio #' . $reevaluacion->folioCodigo() : 'Nuevo folio') . ' - ' . $formato->nombre)
 
 @section('contenido')
 <div class="container-fluid print-hide">
@@ -39,6 +39,11 @@
     $umbralC = $formato->umbral_condicionado;
     $esNuevo = $reevaluacion === null;
     $areaActual = auth()->user()->departamento->nombre ?? null;
+    $idsEditablesArr = isset($idsEditables) ? $idsEditables->all() : [];
+    $detallesPorCriterioArr = isset($detallesPorCriterio) ? $detallesPorCriterio : collect();
+    $aportesArr = isset($aportes) ? $aportes : collect();
+    $areasResumenArr = isset($areasResumen) ? $areasResumen : collect();
+    $totalAcumuladoBaseVal = isset($totalAcumuladoBase) ? (float)$totalAcumuladoBase : 0.0;
 @endphp
 
 <div class="pabsa-bg">
@@ -52,7 +57,8 @@
               action="{{ $esNuevo ? route('reevaluaciones.area.crear', $formato->id) : route('reevaluaciones.area.guardar', [$formato->id, $reevaluacion->id]) }}"
               data-tipo="{{ $formato->tipo_calculo }}"
               data-umbral-aprobado="{{ $formato->umbral_aprobado }}"
-              data-umbral-condicionado="{{ $formato->umbral_condicionado ?? '' }}">
+              data-umbral-condicionado="{{ $formato->umbral_condicionado ?? '' }}"
+              data-total-base="{{ $totalAcumuladoBaseVal }}">
             @csrf
 
             <div class="pabsa-doc">
@@ -69,7 +75,7 @@
                         <div class="row g-0"><div class="col-6 fw-bold">Código:</div><div class="col-6 text-end">{{ $formato->codigo }}</div></div>
                         <div class="row g-0"><div class="col-6 fw-bold">Versión:</div><div class="col-6 text-end">{{ $formato->version }}</div></div>
                         <div class="row g-0"><div class="col-6 fw-bold">Vigencia:</div><div class="col-6 text-end">{{ $formato->vigencia }}</div></div>
-                        <div class="row g-0"><div class="col-6 fw-bold">Folio:</div><div class="col-6 text-end">{{ $esNuevo ? 'Nuevo' : $reevaluacion->id }}</div></div>
+                        <div class="row g-0"><div class="col-6 fw-bold">Folio:</div><div class="col-6 text-end">{{ $esNuevo ? 'Nuevo' : '#' . $reevaluacion->folioCodigo() }}</div></div>
                     </div>
                 </div>
 
@@ -147,6 +153,9 @@
                     @endif
                 </div>
 
+                @if(method_exists($formato, 'capturaServicioLaboratorio') && $formato->capturaServicioLaboratorio())
+                    @include('user.partials.servicio_laboratorio_captura')
+                @else
                 <div class="overflow-auto">
                     <div class="eval-table">
 
@@ -159,11 +168,20 @@
                         </div>
 
                         @forelse ($criterios as $criterio)
-                            @php $esPonderado = $formato->tipo_calculo === 'ponderado'; @endphp
+                            @php
+                                $esPonderado = $formato->tipo_calculo === 'ponderado';
+                                $editable = in_array($criterio->id, $idsEditablesArr);
+                                $detallesC = $detallesPorCriterioArr->get($criterio->id) ?? collect();
+                                $capturaNumeroUnico = method_exists($formato, 'capturaNumeroUnico') ? $formato->capturaNumeroUnico($criterio) : ($formato->codigo === 'FO/GP/CP/005/18' && $criterio->tipo_entrada === 'numero');
+                                $maxNumeroArea = $esPonderado ? 100 : (float) $criterio->peso;
+                                $minNumeroArea = $capturaNumeroUnico ? 1 : 0;
+                                $maxNumeroAreaShow = ($capturaNumeroUnico && $esPonderado) ? 100 : $maxNumeroArea;
+                            @endphp
                             <div class="row g-0 border-start border-end border-bottom align-items-stretch small row-criterio"
                                  data-criterio-id="{{ $criterio->id }}"
                                  data-tipo-entrada="{{ $criterio->tipo_entrada }}"
-                                 data-peso="{{ $criterio->peso }}">
+                                 data-peso="{{ $criterio->peso }}"
+                                 data-editable="{{ $editable ? '1' : '0' }}">
 
                                 <div class="col-1 border-end text-center d-flex align-items-center justify-content-center fw-bold">{{ $loop->iteration }}</div>
                                 <div class="col-3 border-end p-2 d-flex align-items-center">
@@ -172,46 +190,91 @@
                                 <div class="col-4 border-end p-2 d-flex flex-column justify-content-center align-items-start">
                                     <div>{{ $criterio->nombre }}</div>
                                     <div class="fw-bold text-muted small">({{ $criterio->peso }}{{ $esPonderado ? '%' : ' pts' }})</div>
+                                    @unless($editable)
+                                        <span class="badge bg-secondary mt-1">Solo lectura</span>
+                                    @endunless
                                 </div>
                                 <div class="col-2 border-end p-0">
-                                    @if ($criterio->tipo_entrada === 'radio')
-                                        @foreach ($criterio->opciones as $opcion)
-                                            <label class="radio-label {{ old('respuestas.' . $criterio->id) == $opcion->id ? 'selected' : '' }}">
-                                                <input type="radio"
-                                                       name="respuestas[{{ $criterio->id }}]"
-                                                       value="{{ $opcion->id }}"
-                                                       class="eval-radio"
-                                                       data-valor="{{ $opcion->valor }}"
-                                                       data-peso="{{ $criterio->peso }}"
-                                                       @checked(old('respuestas.' . $criterio->id) == $opcion->id)>
-                                                {{ $opcion->etiqueta }}
-                                            </label>
-                                        @endforeach
+                                    @if ($editable)
+                                        @if ($criterio->tipo_entrada === 'radio')
+                                            @foreach ($criterio->opciones as $opcion)
+                                                <label class="radio-label {{ old('respuestas.' . $criterio->id) == $opcion->id ? 'selected' : '' }}">
+                                                    <input type="radio"
+                                                           name="respuestas[{{ $criterio->id }}]"
+                                                           value="{{ $opcion->id }}"
+                                                           class="eval-radio"
+                                                           data-valor="{{ $opcion->valor }}"
+                                                           data-peso="{{ $criterio->peso }}"
+                                                           data-no-aplica="{{ $opcion->es_no_aplica ? 1 : 0 }}"
+                                                           @checked(old('respuestas.' . $criterio->id) == $opcion->id)>
+                                                    {{ $opcion->etiqueta }}
+                                                    @if ($opcion->es_no_aplica)
+                                                        <span class="badge bg-secondary">N/A</span>
+                                                    @else
+                                                        <span class="text-muted small">({{ $opcion->valor }}@if($esPonderado)%@endif)</span>
+                                                    @endif
+                                                </label>
+                                            @endforeach
+                                        @else
+                                            <div class="p-2 d-flex flex-wrap gap-2 numero-rows" data-criterio="{{ $criterio->id }}">
+                                                <input type="number" step="1" min="{{ $minNumeroArea }}" max="{{ $maxNumeroAreaShow }}"
+                                                       name="numeros[{{ $criterio->id }}][]"
+                                                       class="form-control form-control-sm text-center calif-input numero-input"
+                                                       placeholder="{{ $capturaNumeroUnico ? '1 - 100' : ($minNumeroArea . ' - ' . $maxNumeroAreaShow) }}">
+                                            </div>
+                                            @unless($capturaNumeroUnico)
+                                                <button type="button" class="btn btn-outline-primary btn-sm mt-1 ms-2 mb-2 btn-agregar-fila" data-criterio="{{ $criterio->id }}" data-peso="{{ $criterio->peso }}">
+                                                    <i class="fas fa-plus"></i> Agregar
+                                                </button>
+                                            @endunless
+                                        @endif
                                     @else
-                                        <div class="p-2 d-flex flex-wrap gap-2 numero-rows" data-criterio="{{ $criterio->id }}">
-                                            <input type="number" step="1" min="0" max="{{ $criterio->peso }}"
-                                                   name="numeros[{{ $criterio->id }}][]"
-                                                   class="form-control form-control-sm text-center calif-input numero-input"
-                                                   placeholder="0 - {{ $criterio->peso }}">
+                                        <div class="p-2">
+                                            @if ($criterio->tipo_entrada === 'radio')
+                                                @forelse($detallesC as $detalle)
+                                                    <div class="small">
+                                                        {{ $detalle->opcion->etiqueta ?? '—' }}
+                                                        @if ($detalle->opcion && $detalle->opcion->es_no_aplica)
+                                                            <span class="badge bg-secondary">N/A</span>
+                                                        @endif
+                                                    </div>
+                                                @empty
+                                                    <div class="text-muted small">Pendiente de evaluar</div>
+                                                @endforelse
+                                            @else
+                                                @forelse($detallesC as $detalle)
+                                                    <div class="small">Valor: {{ $detalle->puntos_obtenidos }}</div>
+                                                @empty
+                                                    <div class="text-muted small">Pendiente de evaluar</div>
+                                                @endforelse
+                                            @endif
                                         </div>
-                                        <button type="button" class="btn btn-outline-primary btn-sm mt-1 ms-2 mb-2 btn-agregar-fila" data-criterio="{{ $criterio->id }}" data-peso="{{ $criterio->peso }}">
-                                            <i class="fas fa-plus"></i> Agregar
-                                        </button>
                                     @endif
                                 </div>
-                                <div class="col-2 border-end d-flex align-items-center justify-content-center fw-bold" id="score{{ $criterio->id }}">--</div>
+                                <div class="col-2 border-end d-flex align-items-center justify-content-center fw-bold" id="score{{ $criterio->id }}">
+                                    @if (!$editable && $detallesC->isNotEmpty())
+                                        {{ number_format($detallesC->sum('puntos_obtenidos'), 2) }}
+                                    @else
+                                        --
+                                    @endif
+                                </div>
                             </div>
                         @empty
-                            <div class="row g-0 border-start border-end border-bottom small py-3 px-3 text-muted">No hay criterios pendientes para tu área.</div>
+                            <div class="row g-0 border-start border-end border-bottom small py-3 px-3 text-muted">No hay criterios definidos.</div>
                         @endforelse
 
                         <div class="row g-0 border-start border-end border-bottom bg-light align-items-center">
                             <div class="col-8 text-end p-2 fw-bold small text-uppercase">Calificación de tu área</div>
                             <div class="col-4 text-center p-2 fw-bold total-box" id="totalDisplay">--</div>
                         </div>
+                        <div class="row g-0 border-start border-end border-bottom bg-light align-items-center">
+                            <div class="col-8 text-end p-2 fw-bold small text-uppercase">Total acumulado del folio</div>
+                            <div class="col-4 text-center p-2 fw-bold total-box" id="totalFolioDisplay">{{ $totalAcumuladoBaseVal ? number_format($totalAcumuladoBaseVal, 2) : '0.00' }}</div>
+                        </div>
 
                     </div>
                 </div>
+                @endif
 
                 <div class="mt-3 mb-4">
                     <label class="fw-bold small mb-1 text-uppercase">Firma (evaluó):</label>
@@ -244,5 +307,10 @@
 @endsection
 
 @section('scripts')
-@include('user.partials.reevaluacion_script')
+@if(!(method_exists($formato, 'capturaServicioLaboratorio') && $formato->capturaServicioLaboratorio()))
+    @include('user.partials.reevaluacion_script')
+@endif
 @endsection
+
+
+

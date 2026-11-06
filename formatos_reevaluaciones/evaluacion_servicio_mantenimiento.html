@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Evaluación de Servicio de Proveedor</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Font Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+
+        /* Direct Print Styling rules for identical document layout */
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            body {
+                background-color: #ffffff !important;
+                padding: 0 !important;
+            }
+            .print-container {
+                box-shadow: none !important;
+                border: none !important;
+                padding: 0 !important;
+                max-width: 100% !important;
+                width: 100% !important;
+            }
+            input, textarea, select {
+                border: none !important;
+                background: transparent !important;
+                outline: none !important;
+                resize: none !important;
+            }
+            .status-badge {
+                border: 2px solid #000 !important;
+            }
+        }
+
+        .custom-radio:checked + label {
+            background-color: #2563eb;
+            color: #ffffff;
+            border-color: #2563eb;
+        }
+    </style>
+</head>
+<body class="py-8 px-4 sm:px-6 lg:px-8 min-h-screen">
+
+    <!-- Top Toolbar (Hidden when printing) -->
+    <div class="max-w-4xl mx-auto mb-6 flex flex-wrap justify-between items-center gap-4 bg-white p-4 rounded-xl shadow-md no-print border border-slate-200">
+        <div class="flex items-center gap-2">
+            <i class="fa-solid fa-file-signature text-blue-600 text-2xl"></i>
+            <h1 class="text-xl font-bold text-slate-800">Evaluación de Proveedores</h1>
+        </div>
+        <div class="flex items-center gap-3">
+            <button onclick="resetForm()" class="px-4 py-2 bg-slate-100 text-slate-700 font-medium rounded-lg hover:bg-slate-200 transition-colors flex items-center gap-2 text-sm">
+                <i class="fa-solid fa-rotate-left"></i> Limpiar
+            </button>
+            <button onclick="window.print()" class="px-5 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors shadow-sm flex items-center gap-2 text-sm">
+                <i class="fa-solid fa-print"></i> Imprimir / Guardar PDF
+            </button>
+        </div>
+    </div>
+
+    <!-- Main Printable Document Sheet -->
+    <main class="max-w-4xl mx-auto bg-white p-6 sm:p-10 rounded-xl shadow-lg border border-slate-200 print-container">
+        
+        <!-- Header Info Table / Form Section -->
+        <div class="border-2 border-slate-800 rounded-lg overflow-hidden mb-6">
+            <div class="bg-slate-800 text-white font-bold p-3 text-center tracking-wide text-lg">
+                FORMATO DE EVALUACIÓN DE SERVICIO DE MANTENIMIENTO
+            </div>
+            
+            <div class="p-4 grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-50 border-b-2 border-slate-800">
+                <div class="md:col-span-2 flex items-center gap-2">
+                    <label class="font-bold text-slate-800 whitespace-nowrap text-sm">Nombre del proveedor:</label>
+                    <input type="text" id="vendorName" placeholder="Ingrese el nombre del proveedor" class="w-full bg-white border-b-2 border-slate-300 focus:border-blue-600 outline-none px-2 py-1 text-slate-800 text-sm font-medium transition-colors">
+                </div>
+                <div class="flex items-center gap-2">
+                    <label class="font-bold text-slate-800 whitespace-nowrap text-sm">Fecha:</label>
+                    <input type="date" id="evalDate" class="w-full bg-white border-b-2 border-slate-300 focus:border-blue-600 outline-none px-2 py-1 text-slate-800 text-sm font-medium transition-colors">
+                </div>
+                <div class="md:col-span-2 flex items-center gap-2">
+                    <label class="font-bold text-slate-800 whitespace-nowrap text-sm">Servicio realizado:</label>
+                    <input type="text" id="servicePerformed" placeholder="Descripción breve del servicio" class="w-full bg-white border-b-2 border-slate-300 focus:border-blue-600 outline-none px-2 py-1 text-slate-800 text-sm font-medium transition-colors">
+                </div>
+                <div class="flex items-center gap-2">
+                    <label class="font-bold text-slate-800 whitespace-nowrap text-sm">Planta:</label>
+                    <input type="text" id="plant" placeholder="Ej. Planta N° 1" class="w-full bg-white border-b-2 border-slate-300 focus:border-blue-600 outline-none px-2 py-1 text-slate-800 text-sm font-medium transition-colors">
+                </div>
+            </div>
+
+            <!-- Evaluation Criteria Table -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-200 text-slate-800 text-sm font-bold border-b-2 border-slate-800">
+                            <th class="p-3 border-r border-slate-400 w-1/2">Concepto a verificar</th>
+                            <th class="p-3 border-r border-slate-400 text-center w-1/4">Criterio / Puntos</th>
+                            <th class="p-3 text-center w-1/4">Calificación</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y border-slate-800 text-sm">
+                        <!-- Item 1 -->
+                        <tr class="hover:bg-slate-50 transition-colors">
+                            <td class="p-3 font-medium text-slate-700 border-r border-slate-300">
+                                1. Calidad del servicio de mantenimiento realizado.
+                            </td>
+                            <td class="p-3 border-r border-slate-300">
+                                <div class="flex flex-col gap-1 text-xs">
+                                    <span class="flex justify-between font-semibold text-slate-600"><span>• Cumple</span> <span>30 pts</span></span>
+                                    <span class="flex justify-between text-slate-500"><span>• No cumple</span> <span>0 pts</span></span>
+                                </div>
+                            </td>
+                            <td class="p-3 text-center align-middle">
+                                <div class="flex justify-center gap-3">
+                                    <label class="cursor-pointer inline-flex items-center gap-1 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-md border border-slate-300 transition-all">
+                                        <input type="radio" name="item1" value="30" class="custom-radio rounded text-blue-600 focus:ring-0" onchange="calculateTotal()">
+                                        <span class="font-semibold text-slate-800 text-xs">Cumple (30)</span>
+                                    </label>
+                                    <label class="cursor-pointer inline-flex items-center gap-1 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-md border border-slate-300 transition-all">
+                                        <input type="radio" name="item1" value="0" class="custom-radio rounded text-blue-600 focus:ring-0" onchange="calculateTotal()">
+                                        <span class="font-semibold text-slate-800 text-xs">No cumple (0)</span>
+                                    </label>
+                                </div>
+                            </td>
+                        </tr>
+
+                        <!-- Item 2 -->
+                        <tr class="hover:bg-slate-50 transition-colors">
+                            <td class="p-3 font-medium text-slate-700 border-r border-slate-300">
+                                2. Entrega de reportes del servicio de mantenimiento.
+                            </td>
+                            <td class="p-3 border-r border-slate-300">
+                                <div class="flex flex-col gap-1 text-xs">
+                                    <span class="flex justify-between font-semibold text-slate-600"><span>• Cumple</span> <span>30 pts</span></span>
+                                    <span class="flex justify-between text-slate-500"><span>• No cumple</span> <span>0 pts</span></span>
+                                </div>
+                            </td>
+                            <td class="p-3 text-center align-middle">
+                                <div class="flex justify-center gap-3">
+                                    <label class="cursor-pointer inline-flex items-center gap-1 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-md border border-slate-300 transition-all">
+                                        <input type="radio" name="item2" value="30" class="custom-radio rounded text-blue-600 focus:ring-0" onchange="calculateTotal()">
+                                        <span class="font-semibold text-slate-800 text-xs">Cumple (30)</span>
+                                    </label>
+                                    <label class="cursor-pointer inline-flex items-center gap-1 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-md border border-slate-300 transition-all">
+                                        <input type="radio" name="item2" value="0" class="custom-radio rounded text-blue-600 focus:ring-0" onchange="calculateTotal()">
+                                        <span class="font-semibold text-slate-800 text-xs">No cumple (0)</span>
+                                    </label>
+                                </div>
+                            </td>
+                        </tr>
+
+                        <!-- Item 3 -->
+                        <tr class="hover:bg-slate-50 transition-colors">
+                            <td class="p-3 font-medium text-slate-700 border-r border-slate-300">
+                                3. Entrega de garantía del servicio realizado.
+                            </td>
+                            <td class="p-3 border-r border-slate-300">
+                                <div class="flex flex-col gap-1 text-xs">
+                                    <span class="flex justify-between font-semibold text-slate-600"><span>• Cumple</span> <span>20 pts</span></span>
+                                    <span class="flex justify-between text-slate-500"><span>• No cumple</span> <span>0 pts</span></span>
+                                </div>
+                            </td>
+                            <td class="p-3 text-center align-middle">
+                                <div class="flex justify-center gap-3">
+                                    <label class="cursor-pointer inline-flex items-center gap-1 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-md border border-slate-300 transition-all">
+                                        <input type="radio" name="item3" value="20" class="custom-radio rounded text-blue-600 focus:ring-0" onchange="calculateTotal()">
+                                        <span class="font-semibold text-slate-800 text-xs">Cumple (20)</span>
+                                    </label>
+                                    <label class="cursor-pointer inline-flex items-center gap-1 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-md border border-slate-300 transition-all">
+                                        <input type="radio" name="item3" value="0" class="custom-radio rounded text-blue-600 focus:ring-0" onchange="calculateTotal()">
+                                        <span class="font-semibold text-slate-800 text-xs">No cumple (0)</span>
+                                    </label>
+                                </div>
+                            </td>
+                        </tr>
+
+                        <!-- Item 4 -->
+                        <tr class="hover:bg-slate-50 transition-colors">
+                            <td class="p-3 font-medium text-slate-700 border-r border-slate-300">
+                                4. Cumple con medidas de bioseguridad o deja el área limpia.
+                            </td>
+                            <td class="p-3 border-r border-slate-300">
+                                <div class="flex flex-col gap-1 text-xs">
+                                    <span class="flex justify-between font-semibold text-slate-600"><span>• Cumple</span> <span>20 pts</span></span>
+                                    <span class="flex justify-between text-slate-500"><span>• No cumple</span> <span>0 pts</span></span>
+                                </div>
+                            </td>
+                            <td class="p-3 text-center align-middle">
+                                <div class="flex justify-center gap-3">
+                                    <label class="cursor-pointer inline-flex items-center gap-1 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-md border border-slate-300 transition-all">
+                                        <input type="radio" name="item4" value="20" class="custom-radio rounded text-blue-600 focus:ring-0" onchange="calculateTotal()">
+                                        <span class="font-semibold text-slate-800 text-xs">Cumple (20)</span>
+                                    </label>
+                                    <label class="cursor-pointer inline-flex items-center gap-1 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-md border border-slate-300 transition-all">
+                                        <input type="radio" name="item4" value="0" class="custom-radio rounded text-blue-600 focus:ring-0" onchange="calculateTotal()">
+                                        <span class="font-semibold text-slate-800 text-xs">No cumple (0)</span>
+                                    </label>
+                                </div>
+                            </td>
+                        </tr>
+
+                        <!-- Total Score Row -->
+                        <tr class="bg-slate-100 font-bold border-t-2 border-slate-800">
+                            <td colspan="2" class="p-3 text-right text-slate-800 text-base border-r border-slate-300 uppercase">
+                                Calificación Total:
+                            </td>
+                            <td class="p-3 text-center text-xl text-blue-700" id="totalScoreCell">
+                                0 / 100
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Approval Status Range Cards Section -->
+        <div class="mb-6">
+            <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Criterios de Dictamen</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-center">
+                
+                <!-- Approved Status Badge -->
+                <div id="badgeApproved" class="status-badge border-2 border-emerald-300 bg-emerald-50 text-emerald-900 p-3 rounded-lg transition-all opacity-60">
+                    <div class="font-bold text-base flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-circle-check text-emerald-600"></i> Aprobado
+                    </div>
+                    <div class="text-xs text-emerald-700 font-medium mt-1">
+                        Igual o Mayor a 80 puntos
+                    </div>
+                </div>
+
+                <!-- Conditioned Status Badge -->
+                <div id="badgeConditioned" class="status-badge border-2 border-amber-300 bg-amber-50 text-amber-900 p-3 rounded-lg transition-all opacity-60">
+                    <div class="font-bold text-base flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-triangle-exclamation text-amber-600"></i> Condicionado
+                    </div>
+                    <div class="text-xs text-amber-700 font-medium mt-1">
+                        De 60 a 79 puntos
+                    </div>
+                </div>
+
+                <!-- Not Approved Status Badge -->
+                <div id="badgeRejected" class="status-badge border-2 border-rose-300 bg-rose-50 text-rose-900 p-3 rounded-lg transition-all opacity-60">
+                    <div class="font-bold text-base flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-circle-xmark text-rose-600"></i> No Aprobado
+                    </div>
+                    <div class="text-xs text-rose-700 font-medium mt-1">
+                        Menor a 60 puntos
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Observations Area -->
+        <div class="mb-6">
+            <label class="block font-bold text-slate-800 text-sm mb-2">Observaciones:</label>
+            <textarea id="observations" rows="3" placeholder="Escriba aquí los comentarios u observaciones respecto al servicio..." class="w-full p-3 border-2 border-slate-300 rounded-lg focus:border-blue-600 outline-none text-slate-800 text-sm transition-colors resize-none"></textarea>
+        </div>
+
+        <!-- Signatures & Verification Section -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 pt-6 border-t-2 border-slate-200">
+            <div class="flex flex-col items-center">
+                <div class="w-full border-b-2 border-slate-800 mb-2 h-16 flex items-end justify-center pb-1">
+                    <input type="text" id="elaboratedBy" placeholder="Nombre completo de quien elabora" class="w-full text-center outline-none bg-transparent font-medium text-slate-800 text-sm">
+                </div>
+                <span class="font-bold text-slate-800 text-sm">Elaboró</span>
+            </div>
+
+            <div class="flex flex-col items-center">
+                <div class="w-full border-b-2 border-slate-800 mb-2 h-16 flex items-end justify-center pb-1">
+                    <span class="text-xs text-slate-400 italic">Firma del Evaluador</span>
+                </div>
+                <span class="font-bold text-slate-800 text-sm">Firma</span>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer Note -->
+    <footer class="max-w-4xl mx-auto mt-6 text-center text-xs text-slate-500 no-print">
+        Sistema Interactivo de Evaluación de Mantenimiento &bull; Generación de Reportes Internos
+    </footer>
+
+    <!-- Interactive Script -->
+    <script>
+        // Set today's date automatically by default
+        document.getElementById('evalDate').valueAsDate = new Date();
+
+        function calculateTotal() {
+            let total = 0;
+            let answeredCount = 0;
+
+            const items = ['item1', 'item2', 'item3', 'item4'];
+
+            items.forEach(itemName => {
+                const selected = document.querySelector(`input[name="${itemName}"]:checked`);
+                if (selected) {
+                    total += parseInt(selected.value, 10);
+                    answeredCount++;
+                }
+            });
+
+            // Update Total Score Display
+            const totalDisplay = document.getElementById('totalScoreCell');
+            totalDisplay.textContent = `${total} / 100`;
+
+            // Clear visual highlighting from badges
+            const bApproved = document.getElementById('badgeApproved');
+            const bConditioned = document.getElementById('badgeConditioned');
+            const bRejected = document.getElementById('badgeRejected');
+
+            [bApproved, bConditioned, bRejected].forEach(badge => {
+                badge.classList.add('opacity-60');
+                badge.classList.remove('ring-4', 'ring-emerald-400', 'ring-amber-400', 'ring-rose-400', 'scale-105', 'shadow-md');
+            });
+
+            // Highlight corresponding criteria badge based on points score
+            if (answeredCount > 0) {
+                if (total >= 80) {
+                    bApproved.classList.remove('opacity-60');
+                    bApproved.classList.add('ring-4', 'ring-emerald-400', 'scale-105', 'shadow-md');
+                } else if (total >= 60 && total <= 79) {
+                    bConditioned.classList.remove('opacity-60');
+                    bConditioned.classList.add('ring-4', 'ring-amber-400', 'scale-105', 'shadow-md');
+                } else {
+                    bRejected.classList.remove('opacity-60');
+                    bRejected.classList.add('ring-4', 'ring-rose-400', 'scale-105', 'shadow-md');
+                }
+            }
+        }
+
+        function resetForm() {
+            // Uncheck all radio buttons
+            const radios = document.querySelectorAll('input[type="radio"]');
+            radios.forEach(radio => radio.checked = false);
+
+            // Reset text inputs
+            document.getElementById('vendorName').value = '';
+            document.getElementById('servicePerformed').value = '';
+            document.getElementById('plant').value = '';
+            document.getElementById('observations').value = '';
+            document.getElementById('elaboratedBy').value = '';
+            document.getElementById('evalDate').valueAsDate = new Date();
+
+            // Recalculate and reset badges
+            calculateTotal();
+        }
+    </script>
+</body>
+</html>

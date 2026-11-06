@@ -18,8 +18,8 @@ use App\Models\Cliente;
 use App\Models\Respuesta;
 use App\Models\Encuesta;
 use App\Models\IndicadorLleno;
-use App\Models\Publicacion;
 use App\Models\CumplimientoNorma;
+use App\Models\Publicacion;
 use Illuminate\Support\Facades\DB;
 
 class userController extends Controller
@@ -79,12 +79,24 @@ class userController extends Controller
 
 
 
+    private function publicacionesFeedQuery()
+    {
+        $userId = Auth::id();
+
+        return Publicacion::with([
+            'admin',
+            'archivos',
+            'reacciones' => function ($query) {
+                $query->with('user:id,name')->orderBy('created_at');
+            },
+        ])
+            ->orderByDesc('published_at')
+            ->orderByDesc('id');
+    }
+
     public function perfil_user(){   
 
-        $publicaciones = Publicacion::with(['admin', 'archivos'])
-            ->orderByDesc('published_at')
-            ->orderByDesc('id')
-            ->paginate(5);
+        $publicaciones = $this->publicacionesFeedQuery()->paginate(5);
 
         $year = Carbon::now()->year;
 
@@ -388,29 +400,6 @@ $meses = collect()
 
     }
 
-
-
-
-    public function publicaciones_feed(Request $request)
-    {
-        $publicaciones = Publicacion::with(['admin', 'archivos'])
-            ->orderByDesc('published_at')
-            ->orderByDesc('id')
-            ->paginate(5);
-
-        if ($request->ajax()) {
-            $html = '';
-            foreach ($publicaciones as $publicacion) {
-                $html .= view('user.partials.publicacion_card', compact('publicacion'))->render();
-            }
-            return response()->json([
-                'html' => $html,
-                'next_page' => $publicaciones->hasMorePages() ? $publicaciones->currentPage() + 1 : null,
-            ]);
-        }
-
-        return redirect()->route('perfil.usuario');
-    }
 
 
 
@@ -759,6 +748,30 @@ $meses = collect()
         return redirect('/');
 
 
+    }
+
+
+    public function publicaciones_feed(Request $request)
+    {
+        $publicaciones = $this->publicacionesFeedQuery()->paginate(5);
+
+        if ($request->ajax()) {
+            $html = [
+                'centro' => '',
+                'derecha' => '',
+            ];
+            foreach ($publicaciones as $publicacion) {
+                $pos = in_array($publicacion->posicion, ['centro', 'derecha'], true) ? $publicacion->posicion : 'centro';
+                $html[$pos] .= view('user.partials.publicacion_card', compact('publicacion'))->render();
+            }
+            return response()->json([
+                'centro' => $html['centro'],
+                'derecha' => $html['derecha'],
+                'next_page' => $publicaciones->hasMorePages() ? $publicaciones->currentPage() + 1 : null,
+            ]);
+        }
+
+        return redirect()->route('perfil.usuario');
     }
 
 

@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class FormatoReevaluacion extends Model
 {
+    public const CODIGO_CAPACITACION = 'FO/GP/CP/005/18';
+    public const CODIGO_SERVICIO_LABORATORIO = 'FO/GP/CP/005/06';
     protected $table = "formatos_reevaluacion";
     protected $fillable = [
         "nombre",
@@ -66,5 +68,21 @@ class FormatoReevaluacion extends Model
             ->sum(fn ($c) => $c->peso);
 
         return $pesos->sum() + $pesoNumero;
+    }
+
+    public function capturaNumeroUnico(FormatoReevaluacionCriterio $criterio): bool
+    {
+        return $this->codigo === self::CODIGO_CAPACITACION
+            && $criterio->tipo_entrada === 'numero';
+    }
+
+    public function capturaServicioLaboratorio(): bool
+    {
+        return $this->codigo === self::CODIGO_SERVICIO_LABORATORIO;
+    }
+
+    public function esServicioLaboratorio(): bool
+    {
+        return $this->capturaServicioLaboratorio();
     }
 }

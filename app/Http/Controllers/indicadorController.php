@@ -4246,14 +4246,37 @@ if(!empty($campo_graficar)){
 
 
         if($request->mostrar_mes){
-            $ultimo_mes = IndicadorLleno::where('nombre_campo', $campo_graficar)->where('fecha_periodo', $request->mostrar_mes)->first();
+            $ultimo_mes = IndicadorLleno::where('id_indicador', $indicador->id)
+                ->where('nombre_campo', $campo_graficar)
+                ->where('fecha_periodo', $request->mostrar_mes)
+                ->first();
             if(!$ultimo_mes){
                 //El mostrar_mes viene de otro campo (stale en la URL), usamos el ultimo registro del campo actual
-                $ultimo_mes = IndicadorLleno::where('nombre_campo', $campo_graficar)->orderBy('fecha_periodo', 'desc')->first();
+                $ultimo_mes = IndicadorLleno::where('id_indicador', $indicador->id)
+                    ->where('nombre_campo', $campo_graficar)
+                    ->whereBetween('fecha_periodo', [$inicio, $fin])
+                    ->orderBy('fecha_periodo', 'desc')
+                    ->first();
+                if(!$ultimo_mes){
+                    $ultimo_mes = IndicadorLleno::where('id_indicador', $indicador->id)
+                        ->where('nombre_campo', $campo_graficar)
+                        ->orderBy('fecha_periodo', 'desc')
+                        ->first();
+                }
             }
         }
         else{
-            $ultimo_mes = IndicadorLleno::where('nombre_campo', $campo_graficar)->orderBy('fecha_periodo', 'desc')->first();
+            $ultimo_mes = IndicadorLleno::where('id_indicador', $indicador->id)
+                ->where('nombre_campo', $campo_graficar)
+                ->whereBetween('fecha_periodo', [$inicio, $fin])
+                ->orderBy('fecha_periodo', 'desc')
+                ->first();
+            if(!$ultimo_mes){
+                $ultimo_mes = IndicadorLleno::where('id_indicador', $indicador->id)
+                    ->where('nombre_campo', $campo_graficar)
+                    ->orderBy('fecha_periodo', 'desc')
+                    ->first();
+            }
 
         }
 

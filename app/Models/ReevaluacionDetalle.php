@@ -13,7 +13,12 @@ class ReevaluacionDetalle extends Model
         "id_criterio",
         "id_opcion",
         "puntos_obtenidos",
-        "numero_fila"
+        "numero_fila",
+        "datos"
+    ];
+
+    protected $casts = [
+        'datos' => 'array',
     ];
 
     public function reevaluacion()

@@ -23,6 +23,11 @@ class ReevaluacionProveedor extends Model
         "observaciones"
     ];
 
+    public function folioCodigo(): string
+    {
+        return str_pad((string) $this->id, 5, '0', STR_PAD_LEFT);
+    }
+
     protected $casts = [
         'fecha_evaluacion' => 'date',
     ];

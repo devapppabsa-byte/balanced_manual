@@ -24,7 +24,26 @@
         fechaEl.textContent = 'Fecha: ' + hoy;
     }
 
+    function opcionEsNoAplica(row) {
+        if ((row.getAttribute('data-tipo-entrada') || '') !== 'radio') return false;
+        var sel = row.querySelector('.eval-radio:checked');
+        return !!(sel && sel.getAttribute('data-no-aplica') === '1');
+    }
+
+    function filaEsEditable(row) {
+        var v = row.getAttribute('data-editable');
+        return v === null || v === '1';
+    }
+
     function aporteCriterio(row) {
+        if (!filaEsEditable(row)) {
+            return null;
+        }
+
+        if (opcionEsNoAplica(row)) {
+            return { noAplica: true };
+        }
+
         var tipo = row.getAttribute('data-tipo-entrada');
         var peso = parseFloat(row.getAttribute('data-peso')) || 0;
 
@@ -40,10 +59,12 @@
             var v = parseFloat(inp.value);
             if (!isNaN(v)) { suma += v; n++; }
         });
-        return n > 0 ? suma / n : null;
+        if (n <= 0) return null;
+        var promedio = suma / n;
+        return tipoFormato === 'ponderado' ? (promedio / 100) * peso : promedio;
     }
 
-    function aplicarEstado(total) {
+    function aplicarEstado(total, permitirCero) {
         var boxes = document.querySelectorAll('.status-box');
         boxes.forEach(function (b) {
             b.classList.remove('active', 'approved', 'conditional', 'failed');
@@ -53,7 +74,14 @@
 
         var totalBox = document.getElementById('totalDisplay');
         if (!totalBox) return;
-        totalBox.className = 'col-2 text-center p-2 fw-bold total-box';
+
+        if (total === 0 && permitirCero) {
+            totalBox.textContent = '0';
+            totalBox.classList.add('failed');
+            activar('statusNoAprobado', 'danger');
+            return;
+        }
+
         if (!(total > 0)) {
             totalBox.textContent = '--';
             return;
@@ -83,18 +111,63 @@
     function recalcular() {
         var total = 0;
         var hayRespuestas = false;
+        var hayNoAplica = false;
+        var maxAplicable = 0;
+        var todosNoAplica = true;
 
         document.querySelectorAll('.row-criterio').forEach(function (row) {
             var id = row.getAttribute('data-criterio-id');
             var peso = parseFloat(row.getAttribute('data-peso')) || 0;
-            var app = aporteCriterio(row);
+            var tipo = row.getAttribute('data-tipo-entrada') || '';
 
             var score = document.getElementById('score' + id);
             var result = document.getElementById('result' + id);
 
+            if (!filaEsEditable(row)) {
+                return;
+            }
+
+            if (opcionEsNoAplica(row)) {
+                hayNoAplica = true;
+                if (score) score.textContent = 'N/A';
+                if (result) result.textContent = 'N/A';
+                return;
+            }
+
+            todosNoAplica = false;
+
+            if (tipo === 'radio') {
+                if (row.querySelector('.eval-radio:checked')) {
+                    maxAplicable += peso;
+                } else {
+                    if (score) score.textContent = '--';
+                    if (result) result.textContent = '';
+                    return;
+                }
+            } else {
+                var ins = row.querySelectorAll('.numero-input');
+                var has = false;
+                ins.forEach(function (inp) { if (inp.value !== '' && !isNaN(parseFloat(inp.value))) has = true; });
+                if (has) {
+                    maxAplicable += peso;
+                } else {
+                    if (score) score.textContent = '--';
+                    if (result) result.textContent = '';
+                    return;
+                }
+            }
+
+            var app = aporteCriterio(row);
+
             if (app === null) {
                 if (score) score.textContent = '--';
                 if (result) result.textContent = '';
+                return;
+            }
+            if (typeof app === 'object' && app.noAplica) {
+                hayNoAplica = true;
+                if (score) score.textContent = 'N/A';
+                if (result) result.textContent = 'N/A';
                 return;
             }
 
@@ -102,17 +175,70 @@
             total += app;
 
             if (tipoFormato === 'ponderado') {
-                var seleccionado = row.querySelector('.eval-radio:checked');
-                var valorCrudo = seleccionado ? parseFloat(seleccionado.getAttribute('data-valor')) || 0 : 0;
-                if (score) score.textContent = (Math.round(app * 100) / 100) + '%';
-                if (result) result.textContent = Math.round(valorCrudo);
+                if (tipo === 'radio') {
+                    var seleccionado = row.querySelector('.eval-radio:checked');
+                    var valorCrudo = seleccionado ? parseFloat(seleccionado.getAttribute('data-valor')) || 0 : 0;
+                    if (score) score.textContent = (Math.round(app * 100) / 100) + '%';
+                    if (result) result.textContent = Math.round(valorCrudo);
+                } else {
+                    var sumaN2 = 0, cntN2 = 0;
+                    row.querySelectorAll('.numero-input').forEach(function (inp) {
+                        var vv = parseFloat(inp.value);
+                        if (!isNaN(vv)) { sumaN2 += vv; cntN2++; }
+                    });
+                    var valorCrudoN2 = cntN2 > 0 ? sumaN2 / cntN2 : 0;
+                    if (score) score.textContent = (Math.round(app * 100) / 100) + '%';
+                    if (result) result.textContent = Math.round(valorCrudoN2);
+                }
             } else {
                 if (score) score.textContent = (Math.round(app * 100) / 100).toString();
                 if (result) result.textContent = peso > 0 ? (Math.round((app / peso) * 1000) / 10) + '%' : '';
             }
         });
 
-        aplicarEstado(hayRespuestas ? total : 0);
+        if (todosNoAplica && hayNoAplica) {
+            total = 0;
+            aplicarEstado(0, true);
+            var totalBox = document.getElementById('totalDisplay');
+            if (totalBox) {
+                totalBox.textContent = '0';
+            }
+            var formEl = document.getElementById('form_reevaluacion');
+            var base = parseFloat(formEl ? formEl.getAttribute('data-total-base') : '0') || 0;
+            var totalFolioBox = document.getElementById('totalFolioDisplay');
+            if (totalFolioBox) {
+                var acumulado2 = base + 0;
+                totalFolioBox.textContent = (Math.round(acumulado2 * 100) / 100).toFixed(2);
+            }
+            return;
+        }
+
+        if (hayNoAplica && maxAplicable > 0 && hayRespuestas) {
+            total = (total / maxAplicable) * 100;
+        }
+
+        aplicarEstado(hayRespuestas ? total : 0, false);
+
+        var totalBox2 = document.getElementById('totalDisplay');
+        if (totalBox2) {
+            if (hayRespuestas && total > 0) {
+                totalBox2.textContent = (Math.round(total * 100) / 100).toString();
+            } else if (hayRespuestas && total === 0) {
+                totalBox2.textContent = '0';
+                totalBox2.classList.add('failed');
+                activar('statusNoAprobado', 'danger');
+            } else {
+                totalBox2.textContent = '--';
+            }
+        }
+
+        var formEl2 = document.getElementById('form_reevaluacion');
+        var base2 = parseFloat(formEl2 ? formEl2.getAttribute('data-total-base') : '0') || 0;
+        var totalFolioBox2 = document.getElementById('totalFolioDisplay');
+        if (totalFolioBox2) {
+            var acumulado3 = base2 + (hayRespuestas ? total : 0);
+            totalFolioBox2.textContent = (Math.round(acumulado3 * 100) / 100).toFixed(2);
+        }
     }
 
     document.querySelectorAll('.eval-radio').forEach(function (radio) {
@@ -135,15 +261,16 @@
         var peso = btn.getAttribute('data-peso');
         var contenedor = document.querySelector('.numero-rows[data-criterio="' + criterioId + '"]');
         if (!contenedor) return;
+        var maxNum = tipoFormato === 'ponderado' ? 100 : parseFloat(peso) || 0;
 
         var input = document.createElement('input');
         input.type = 'number';
         input.step = '1';
         input.min = '0';
-        input.max = peso;
+        input.max = maxNum;
         input.name = 'numeros[' + criterioId + '][]';
         input.className = 'form-control form-control-sm text-center calif-input numero-input';
-        input.placeholder = '0 - ' + peso;
+        input.placeholder = '0 - ' + maxNum;
 
         var btnQuitar = document.createElement('button');
         btnQuitar.type = 'button';

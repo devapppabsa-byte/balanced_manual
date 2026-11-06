@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PABSA - Lista de Verificación: Emisión de Dictámenes y Estudios</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        pabsa: {
+                            blue: '#1b4332',
+                            accent: '#2d6a4f',
+                            light: '#d8f3dc',
+                            gray: '#f8f9fa',
+                            dark: '#081c15'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #e5e7eb;
+            color: #111827;
+        }
+
+        /* Print optimizations */
+        @media print {
+            body {
+                background-color: #ffffff;
+                color: #000000;
+                padding: 0;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-container {
+                box-shadow: none !important;
+                border: none !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                width: 100% !important;
+                max-width: 100% !important;
+            }
+            input[type="text"], input[type="date"], textarea {
+                border: none !important;
+                border-bottom: 1px solid #9ca3af !important;
+                border-radius: 0 !important;
+                padding-left: 0 !important;
+                background-color: transparent !important;
+            }
+            .signature-box {
+                border: 1px dashed #6b7280 !important;
+            }
+        }
+
+        /* Custom radio styling for table */
+        .custom-radio {
+            accent-color: #2d6a4f;
+            width: 1.15rem;
+            height: 1.15rem;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body class="py-8 px-4 sm:px-6">
+
+
+    <!-- Main Form Sheet Replica -->
+    <main class="print-container max-w-4xl mx-auto bg-white p-6 sm:p-10 rounded-2xl shadow-xl border border-gray-300">
+        
+        <!-- Header Matrix -->
+        <div class="border-2 border-gray-900 grid grid-cols-12 mb-6 text-center text-xs font-bold divide-x-2 divide-y-2 md:divide-y-0 divide-gray-900">
+            
+            <!-- Logo & Brand Section -->
+            <div class="col-span-12 md:col-span-3 p-3 flex flex-col items-center justify-center bg-gray-50">
+                <div class="text-2xl font-black tracking-widest text-emerald-950 mb-0.5">PABSA</div>
+                <div class="text-[10px] italic text-emerald-800 font-serif leading-tight">El Poder de la Nutrición</div>
+            </div>
+
+            <!-- Form Main Titles -->
+            <div class="col-span-12 md:col-span-6 p-2 flex flex-col items-center justify-center gap-1 bg-white">
+                <div class="text-sm sm:text-base font-extrabold tracking-wide uppercase text-gray-900">LISTA DE VERIFICACIÓN</div>
+                <div class="text-xs sm:text-sm font-semibold tracking-normal text-gray-700 uppercase border-t border-gray-300 pt-1 w-full text-center">
+                    EMISIÓN DE DICTÁMENES Y ESTUDIOS
+                </div>
+            </div>
+
+            <!-- Quality Document Meta Controls -->
+            <div class="col-span-12 md:col-span-3 grid grid-cols-2 text-left bg-gray-50 divide-y divide-gray-400 font-medium">
+                <div class="px-2 py-1 bg-gray-100 border-r border-gray-400 font-semibold">Código:</div>
+                <div class="px-2 py-1 font-mono text-[11px] flex items-center">FO/GP/CP/005/08</div>
+
+                <div class="px-2 py-1 bg-gray-100 border-r border-gray-400 font-semibold">Versión:</div>
+                <div class="px-2 py-1 font-mono text-[11px] flex items-center">03</div>
+
+                <div class="px-2 py-1 bg-gray-100 border-r border-gray-400 font-semibold">Vigencia:</div>
+                <div class="px-2 py-1 text-[10px] flex items-center">Abril 2028</div>
+
+                <div class="px-2 py-1 bg-gray-100 border-r border-gray-400 font-semibold">Página:</div>
+                <div class="px-2 py-1 text-[11px] flex items-center">1 de 1</div>
+            </div>
+        </div>
+
+        <!-- General Metadata Fields -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 mb-6 bg-gray-50 p-4 rounded-xl border border-gray-300 text-sm">
+            <div class="md:col-span-12 flex flex-col md:flex-row md:items-center gap-2">
+                <label for="provider_name" class="font-bold text-gray-800 md:w-44 shrink-0">Nombre del proveedor:</label>
+                <input type="text" id="provider_name" placeholder="Escriba el nombre comercial o razón social" class="w-full bg-white border border-gray-300 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-700 transition">
+            </div>
+
+            <div class="md:col-span-8 flex flex-col md:flex-row md:items-center gap-2">
+                <label for="service_performed" class="font-bold text-gray-800 md:w-44 shrink-0">Servicio Realizado:</label>
+                <input type="text" id="service_performed" placeholder="Detalle el estudio o dictamen ejecutado" class="w-full bg-white border border-gray-300 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-700 transition">
+            </div>
+
+            <div class="md:col-span-4 flex flex-col md:flex-row md:items-center gap-2">
+                <label for="eval_date" class="font-bold text-gray-800 md:w-16 shrink-0">Fecha:</label>
+                <input type="date" id="eval_date" class="w-full bg-white border border-gray-300 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-700 transition">
+            </div>
+        </div>
+
+        <!-- Main Verification Table -->
+        <div class="overflow-x-auto mb-6">
+            <table class="w-full border-collapse border-2 border-gray-900 text-xs sm:text-sm">
+                <thead>
+                    <tr class="bg-gray-100 border-b-2 border-gray-900 text-gray-900 font-bold">
+                        <th class="border border-gray-900 px-3 py-2 text-left w-1/3">Concepto a verificar</th>
+                        <th class="border border-gray-900 px-3 py-2 text-left w-5/12">Criterios</th>
+                        <th class="border border-gray-900 px-3 py-2 text-center w-24">Puntos</th>
+                        <th class="border border-gray-900 px-3 py-2 text-center w-32">Porcentaje total</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-900">
+                    
+                    <!-- Criterion 1 -->
+                    <tr>
+                        <td rowspan="3" class="border border-gray-900 px-3 py-3 align-top font-bold bg-white">
+                            <span class="text-gray-900">Cumplió en tiempo</span>
+                            <span class="block text-emerald-800 font-extrabold text-xs mt-1">(30%)</span>
+                        </td>
+                        <td class="border border-gray-900 px-3 py-2 bg-white">
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                <input type="radio" name="criterio_1" value="100" class="custom-radio" onchange="calculateScore()">
+                                <span>Cumple en el día comprometido</span>
+                            </label>
+                        </td>
+                        <td class="border border-gray-900 px-3 py-2 text-center font-semibold bg-gray-50">100</td>
+                        <td rowspan="3" class="border border-gray-900 px-3 py-2 text-center align-middle font-bold text-emerald-900 bg-emerald-50/50 text-base" id="percentage_1">
+                            0%
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="border border-gray-900 px-3 py-2 bg-white">
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                <input type="radio" name="criterio_1" value="80" class="custom-radio" onchange="calculateScore()">
+                                <span>Desfase no mayor a dos días</span>
+                            </label>
+                        </td>
+                        <td class="border border-gray-900 px-3 py-2 text-center font-semibold bg-gray-50">80</td>
+                    </tr>
+                    <tr>
+                        <td class="border border-gray-900 px-3 py-2 bg-white">
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                <input type="radio" name="criterio_1" value="60" class="custom-radio" onchange="calculateScore()">
+                                <span>Desfase mayor a dos días</span>
+                            </label>
+                        </td>
+                        <td class="border border-gray-900 px-3 py-2 text-center font-semibold bg-gray-50">60</td>
+                    </tr>
+
+                    <!-- Criterion 2 -->
+                    <tr>
+                        <td rowspan="2" class="border border-gray-900 px-3 py-3 align-top font-bold bg-white">
+                            <span class="text-gray-900">Entrega de Reportes, dictámenes o estudios completos y correctos</span>
+                            <span class="block text-emerald-800 font-extrabold text-xs mt-1">(40%)</span>
+                        </td>
+                        <td class="border border-gray-900 px-3 py-2 bg-white">
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                <input type="radio" name="criterio_2" value="100" class="custom-radio" onchange="calculateScore()">
+                                <span>Cumple</span>
+                            </label>
+                        </td>
+                        <td class="border border-gray-900 px-3 py-2 text-center font-semibold bg-gray-50">100</td>
+                        <td rowspan="2" class="border border-gray-900 px-3 py-2 text-center align-middle font-bold text-emerald-900 bg-emerald-50/50 text-base" id="percentage_2">
+                            0%
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="border border-gray-900 px-3 py-2 bg-white">
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                <input type="radio" name="criterio_2" value="0" class="custom-radio" onchange="calculateScore()">
+                                <span>No cumple</span>
+                            </label>
+                        </td>
+                        <td class="border border-gray-900 px-3 py-2 text-center font-semibold bg-gray-50">0</td>
+                    </tr>
+
+                    <!-- Criterion 3 -->
+                    <tr>
+                        <td rowspan="2" class="border border-gray-900 px-3 py-3 align-top font-bold bg-white">
+                            <span class="text-gray-900">Cumplió medidas de seguridad y bioseguridad</span>
+                            <span class="block text-emerald-800 font-extrabold text-xs mt-1">(30%)</span>
+                        </td>
+                        <td class="border border-gray-900 px-3 py-2 bg-white">
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                <input type="radio" name="criterio_3" value="100" class="custom-radio" onchange="calculateScore()">
+                                <span>Cumple</span>
+                            </label>
+                        </td>
+                        <td class="border border-gray-900 px-3 py-2 text-center font-semibold bg-gray-50">100</td>
+                        <td rowspan="2" class="border border-gray-900 px-3 py-2 text-center align-middle font-bold text-emerald-900 bg-emerald-50/50 text-base" id="percentage_3">
+                            0%
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="border border-gray-900 px-3 py-2 bg-white">
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                <input type="radio" name="criterio_3" value="0" class="custom-radio" onchange="calculateScore()">
+                                <span>No cumple</span>
+                            </label>
+                        </td>
+                        <td class="border border-gray-900 px-3 py-2 text-center font-semibold bg-gray-50">0</td>
+                    </tr>
+
+                    <!-- Total Score Summary Row -->
+                    <tr class="bg-gray-100 font-extrabold">
+                        <td colspan="3" class="border border-gray-900 px-4 py-3 text-right uppercase tracking-wider text-gray-900">
+                            Calificación Total
+                        </td>
+                        <td class="border border-gray-900 px-3 py-3 text-center text-lg text-emerald-950 font-black bg-emerald-100/80" id="total_score">
+                            0 pts
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Approval Status Section -->
+        <div class="border-2 border-gray-900 p-4 rounded-xl mb-6 bg-white">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-gray-500 mb-3">Dictamen de Evaluación:</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                
+                <!-- Approved -->
+                <div id="status_box_approved" class="border-2 border-gray-300 p-3 rounded-lg flex items-center justify-between transition-all">
+                    <div>
+                        <div class="font-bold text-gray-900 text-sm">Aprobado</div>
+                        <div class="text-[11px] text-gray-500 font-medium">Igual o Mayor a 80 puntos</div>
+                    </div>
+                    <input type="checkbox" id="chk_approved" disabled class="w-5 h-5 accent-emerald-600 rounded">
+                </div>
+
+                <!-- Conditioned -->
+                <div id="status_box_conditioned" class="border-2 border-gray-300 p-3 rounded-lg flex items-center justify-between transition-all">
+                    <div>
+                        <div class="font-bold text-gray-900 text-sm">Condicionado</div>
+                        <div class="text-[11px] text-gray-500 font-medium">De 60 a 79 puntos</div>
+                    </div>
+                    <input type="checkbox" id="chk_conditioned" disabled class="w-5 h-5 accent-amber-500 rounded">
+                </div>
+
+                <!-- Not Approved -->
+                <div id="status_box_not_approved" class="border-2 border-gray-300 p-3 rounded-lg flex items-center justify-between transition-all">
+                    <div>
+                        <div class="font-bold text-gray-900 text-sm">No Aprobado</div>
+                        <div class="text-[11px] text-gray-500 font-medium">Menor a 60 puntos</div>
+                    </div>
+                    <input type="checkbox" id="chk_not_approved" disabled class="w-5 h-5 accent-red-600 rounded">
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Observations Area -->
+        <div class="mb-6">
+            <label for="observations" class="block font-bold text-gray-900 text-sm mb-1">Observaciones:</label>
+            <textarea id="observations" rows="3" placeholder="Ingrese notas, hallazgos o justificaciones adicionales sobre la evaluación..." class="w-full bg-white border-2 border-gray-300 rounded-xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-700 transition"></textarea>
+        </div>
+
+        <!-- Signatures & Execution Section -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 pt-4">
+            
+            <!-- Elaborated By Name -->
+            <div class="flex flex-col justify-end">
+                <label for="elaborated_by" class="font-bold text-gray-900 text-sm mb-1">Elaboró:</label>
+                <input type="text" id="elaborated_by" placeholder="Nombre completo del evaluador" class="w-full border-b-2 border-gray-900 bg-transparent px-2 py-1.5 text-sm font-medium focus:outline-none focus:border-emerald-700 transition">
+                <span class="text-[11px] text-gray-500 mt-1">Nombre y cargo del responsable</span>
+            </div>
+
+            <!-- Interactive Signature Canvas -->
+            <div>
+                <div class="flex justify-between items-center mb-1">
+                    <label class="font-bold text-gray-900 text-sm">Firma:</label>
+                    <button type="button" onclick="clearSignature()" class="text-[11px] text-red-600 hover:text-red-800 font-medium no-print">Limpiar firma</button>
+                </div>
+                <div class="border-2 border-dashed border-gray-400 rounded-xl bg-gray-50 h-28 relative overflow-hidden signature-box">
+                    <canvas id="signatureCanvas" class="w-full h-full cursor-crosshair"></canvas>
+                </div>
+                <span class="text-[11px] text-gray-500 mt-1 block">Trace su firma digital utilizando el mouse o pantalla táctil</span>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- Interactive Script -->
+    <script>
+        // Set default date to today
+        document.getElementById('eval_date').valueAsDate = new Date();
+
+        // Dynamic score calculation matrix logic
+        function calculateScore() {
+            // Radio elements getter
+            const c1 = document.querySelector('input[name="criterio_1"]:checked');
+            const c2 = document.querySelector('input[name="criterio_2"]:checked');
+            const c3 = document.querySelector('input[name="criterio_3"]:checked');
+
+            // Values (Defaulting to null if unselected)
+            const val1 = c1 ? parseFloat(c1.value) : null;
+            const val2 = c2 ? parseFloat(c2.value) : null;
+            const val3 = c3 ? parseFloat(c3.value) : null;
+
+            // Calculate weighted percentages (30% - 40% - 30%)
+            const p1 = val1 !== null ? (val1 * 0.30) : 0;
+            const p2 = val2 !== null ? (val2 * 0.40) : 0;
+            const p3 = val3 !== null ? (val3 * 0.30) : 0;
+
+            // Update UI Porcentaje column
+            document.getElementById('percentage_1').innerText = val1 !== null ? `${p1.toFixed(0)}%` : '0%';
+            document.getElementById('percentage_2').innerText = val2 !== null ? `${p2.toFixed(0)}%` : '0%';
+            document.getElementById('percentage_3').innerText = val3 !== null ? `${p3.toFixed(0)}%` : '0%';
+
+            // Check if all categories selected to calculate final total
+            const hasAllSelection = (val1 !== null) && (val2 !== null) && (val3 !== null);
+            const totalScore = Math.round(p1 + p2 + p3);
+
+            const scoreDisplay = document.getElementById('total_score');
+            scoreDisplay.innerText = `${totalScore} pts`;
+
+            // Clear status highlights
+            resetStatusStyles();
+
+            // Apply rule logic for status checking
+            if (hasAllSelection) {
+                if (totalScore >= 80) {
+                    setStatus('approved', true);
+                } else if (totalScore >= 60 && totalScore <= 79) {
+                    setStatus('conditioned', true);
+                } else {
+                    setStatus('not_approved', true);
+                }
+            }
+        }
+
+        function setStatus(statusKey, isActive) {
+            const box = document.getElementById(`status_box_${statusKey}`);
+            const chk = document.getElementById(`chk_${statusKey}`);
+            chk.checked = isActive;
+
+            if (isActive) {
+                if (statusKey === 'approved') {
+                    box.className = "border-2 border-emerald-600 bg-emerald-50 p-3 rounded-lg flex items-center justify-between shadow-sm transition-all";
+                } else if (statusKey === 'conditioned') {
+                    box.className = "border-2 border-amber-600 bg-amber-50 p-3 rounded-lg flex items-center justify-between shadow-sm transition-all";
+                } else if (statusKey === 'not_approved') {
+                    box.className = "border-2 border-red-600 bg-red-50 p-3 rounded-lg flex items-center justify-between shadow-sm transition-all";
+                }
+            }
+        }
+
+        function resetStatusStyles() {
+            ['approved', 'conditioned', 'not_approved'].forEach(key => {
+                const box = document.getElementById(`status_box_${key}`);
+                const chk = document.getElementById(`chk_${key}`);
+                chk.checked = false;
+                box.className = "border-2 border-gray-300 p-3 rounded-lg flex items-center justify-between transition-all";
+            });
+        }
+
+        function resetForm() {
+            document.querySelectorAll('input[type="radio"]').forEach(r => r.checked = false);
+            document.getElementById('provider_name').value = '';
+            document.getElementById('service_performed').value = '';
+            document.getElementById('eval_date').valueAsDate = new Date();
+            document.getElementById('observations').value = '';
+            document.getElementById('elaborated_by').value = '';
+            clearSignature();
+            calculateScore();
+        }
+
+        // Canvas Signature Pad Implementation
+        const canvas = document.getElementById('signatureCanvas');
+        const ctx = canvas.getContext('2d');
+        let isDrawing = false;
+
+        function resizeCanvas() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            canvas.width = rect.width;
+            canvas.height = rect.height;
+            ctx.lineWidth = 2;
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = '#0f172a';
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        // Initial setup after rendering
+        setTimeout(resizeCanvas, 100);
+
+        function getPos(e) {
+            const rect = canvas.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            return {
+                x: clientX - rect.left,
+                y: clientY - rect.top
+            };
+        }
+
+        function startDrawing(e) {
+            isDrawing = true;
+            const pos = getPos(e);
+            ctx.beginPath();
+            ctx.moveTo(pos.x, pos.y);
+            if (e.type === 'touchstart') e.preventDefault();
+        }
+
+        function draw(e) {
+            if (!isDrawing) return;
+            const pos = getPos(e);
+            ctx.lineTo(pos.x, pos.y);
+            ctx.stroke();
+            if (e.type === 'touchmove') e.preventDefault();
+        }
+
+        function stopDrawing() {
+            isDrawing = false;
+        }
+
+        // Event listeners for Mouse and Touch
+        canvas.addEventListener('mousedown', startDrawing);
+        canvas.addEventListener('mousemove', draw);
+        canvas.addEventListener('mouseup', stopDrawing);
+        canvas.addEventListener('mouseleave', stopDrawing);
+
+        canvas.addEventListener('touchstart', startDrawing);
+        canvas.addEventListener('touchmove', draw);
+        canvas.addEventListener('touchend', stopDrawing);
+
+        function clearSignature() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+    </script>
+</body>
+</html>

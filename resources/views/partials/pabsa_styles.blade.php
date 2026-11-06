@@ -38,10 +38,26 @@
         transition: background 0.15s ease;
         margin: 0;
         gap: 6px;
+        min-width: 0;
+        overflow-wrap: anywhere;
     }
     .radio-label:hover { background: #f1f3f5; }
     .radio-label.selected { background: #e7f1ff; font-weight: 500; }
     .radio-label.selected .eval-radio { border-color: #0d6efd; }
+
+    .radio-label--locked { background: #f8f9fa; opacity: 0.9; cursor: not-allowed; }
+    .radio-label--locked input { cursor: not-allowed; }
+    .row-criterio--pendiente { background-color: #f8f9fa; }
+    .bg-light-success { background-color: #f6fff9; }
+
+    .eval-option-row { display: flex; align-items: stretch; }
+    .eval-option-row + .eval-option-row { border-top: 1px solid #dee2e6; }
+    .eval-option-row .radio-label { flex: 1 1 0; align-self: stretch; }
+    .eval-option-points { flex: 0 0 50%; display: flex; align-items: center; justify-content: center; text-align: center; border-left: 1px solid #dee2e6; font-weight: 600; padding: 6px 8px; }
+    .eval-option-row--evaluador .eval-option-points { flex-basis: 25%; }
+    .eval-option-numeric-left { flex: 1 1 0; min-width: 0; }
+    .eval-option-numeric-right { flex: 0 0 50%; display: flex; align-items: center; justify-content: center; text-align: center; border-left: 1px solid #dee2e6; font-weight: 600; padding: 6px 8px; }
+    .eval-option-row--evaluador .eval-option-numeric-right { flex-basis: 25%; }
 
     .total-box { font-size: 1.5rem; transition: all 0.3s ease; }
     .total-box.approved { color: #198754; }
@@ -87,5 +103,8 @@
         .eval-table { min-width: 100%; }
         .overflow-auto { overflow: visible !important; }
         .info-row .form-control { border: none !important; border-bottom: 1px solid #333 !important; background: transparent !important; padding-left: 1px !important; }
+        .eval-option-row + .eval-option-row { border-top: 1px solid #333 !important; }
+        .eval-option-points { border-left: 1px solid #333 !important; padding: 2px 4px; font-size: 7pt; }
+        .eval-option-numeric-right { border-left: 1px solid #333 !important; padding: 2px 4px; font-size: 7pt; }
     }
 </style>

@@ -176,48 +176,7 @@ class FormatosReevaluacionSeeder extends Seeder
                 ],
             ],
             [
-                'nombre' => 'Fletes',
-                'subtitulo' => 'REEVALUACIÓN DE PROVEEDORES',
-                'codigo' => 'FO/GP/CP/005/12',
-                'version' => '03',
-                'vigencia' => 'Octubre 2027',
-                'tipo_calculo' => 'puntos',
-                'umbral_aprobado' => 80,
-                'umbral_condicionado' => null,
-                'pide_planta' => false,
-                'pide_departamento' => false,
-                'pide_producto' => true,
-                'criterios' => [
-                    ['concepto' => 'Entrega completa la MP o PT (20 pts)', 'peso' => 20, 'opciones' => [
-                        ['etiqueta' => 'Completa', 'valor' => 20],
-                        ['etiqueta' => 'Parcial', 'valor' => 10],
-                        ['etiqueta' => 'Incompleta', 'valor' => 0],
-                    ]],
-                    ['concepto' => 'Entrega sin daños la MP o PT (20 pts)', 'peso' => 20, 'opciones' => [
-                        ['etiqueta' => 'Sin daños', 'valor' => 20],
-                        ['etiqueta' => 'Daños menores', 'valor' => 10],
-                        ['etiqueta' => 'Con daños', 'valor' => 0],
-                    ]],
-                    ['concepto' => 'Buenas condiciones de la unidad (15 pts)', 'peso' => 15, 'opciones' => [
-                        ['etiqueta' => 'Buen estado', 'valor' => 15],
-                        ['etiqueta' => 'Mal estado', 'valor' => 0],
-                    ]],
-                    ['concepto' => 'Unidad limpia (15 pts)', 'peso' => 15, 'opciones' => [
-                        ['etiqueta' => 'Limpia', 'valor' => 15],
-                        ['etiqueta' => 'Sucia', 'valor' => 0],
-                    ]],
-                    ['concepto' => 'Disponibilidad de unidades cuando se requieran (15 pts)', 'peso' => 15, 'opciones' => [
-                        ['etiqueta' => 'Siempre disponible', 'valor' => 15],
-                        ['etiqueta' => 'Disponible con previo aviso', 'valor' => 8],
-                        ['etiqueta' => 'No disponible', 'valor' => 0],
-                    ]],
-                    ['concepto' => 'Presentarse en tiempo para la carga (15 pts)', 'peso' => 15, 'opciones' => [
-                        ['etiqueta' => 'A tiempo', 'valor' => 15],
-                        ['etiqueta' => 'Retraso menor', 'valor' => 8],
-                        ['etiqueta' => 'Retraso mayor', 'valor' => 0],
-                    ]],
-                ],
-            ],
+,
             [
                 'nombre' => 'Servicio de Calibración',
                 'subtitulo' => 'REEVALUACIÓN DE PROVEEDORES',
@@ -247,37 +206,7 @@ class FormatosReevaluacionSeeder extends Seeder
                     ]],
                 ],
             ],
-            [
-                'nombre' => 'Servicio de Mantenimiento',
-                'subtitulo' => 'LISTA DE VERIFICACIÓN',
-                'codigo' => 'FO/GP/CP/005/09',
-                'version' => '04',
-                'vigencia' => 'Noviembre 2026',
-                'tipo_calculo' => 'puntos',
-                'umbral_aprobado' => 80,
-                'umbral_condicionado' => 60,
-                'pide_planta' => true,
-                'pide_departamento' => false,
-                'pide_producto' => true,
-                'criterios' => [
-                    ['concepto' => 'Calidad del servicio de mantenimiento realizado. (30 pts)', 'peso' => 30, 'opciones' => [
-                        ['etiqueta' => 'Cumple', 'valor' => 30],
-                        ['etiqueta' => 'No cumple', 'valor' => 0],
-                    ]],
-                    ['concepto' => 'Entrega de reportes del servicio de mantenimiento. (30 pts)', 'peso' => 30, 'opciones' => [
-                        ['etiqueta' => 'Cumple', 'valor' => 30],
-                        ['etiqueta' => 'No cumple', 'valor' => 0],
-                    ]],
-                    ['concepto' => 'Entrega de garantía del servicio realizado. (20 pts)', 'peso' => 20, 'opciones' => [
-                        ['etiqueta' => 'Cumple', 'valor' => 20],
-                        ['etiqueta' => 'No cumple', 'valor' => 0],
-                    ]],
-                    ['concepto' => 'Cumple con medidas de bioseguridad o deja el área limpia. (20 pts)', 'peso' => 20, 'opciones' => [
-                        ['etiqueta' => 'Cumple', 'valor' => 20],
-                        ['etiqueta' => 'No cumple', 'valor' => 0],
-                    ]],
-                ],
-            ],
+
             [
                 'nombre' => 'Servicio de Capacitación',
                 'subtitulo' => 'LISTA DE VERIFICACIÓN',

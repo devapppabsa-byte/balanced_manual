@@ -19,6 +19,8 @@ use App\Http\Controllers\CamposForaneosImportController;
 use App\Http\Controllers\publicacionController;
 use App\Http\Controllers\userController;
 use App\Http\Controllers\recordatorioController;
+use App\Http\Controllers\PublicacionReaccionController;
+use App\Http\Controllers\ReevaluacionProveedorController;
 use App\Models\CampoPrecargado;
 use App\Models\Indicador;
 use Illuminate\Support\Facades\Route;
@@ -31,6 +33,12 @@ Route::get('/', [userController::class, 'index'])->name('login');
 Route::post('/login_user', [userController::class, 'login_user'])->name('login.user');
 Route::get('/perfil_usuario', [userController::class, 'perfil_user'])->name('perfil.usuario')->middleware('auth');
 Route::get('/perfil_usuario/publicaciones/feed', [userController::class, 'publicaciones_feed'])->name('perfil.usuario.publicaciones.feed')->middleware('auth');
+Route::post('/perfil_usuario/publicaciones/{publicacion}/reaccion', [PublicacionReaccionController::class, 'toggle'])->name('perfil.usuario.publicaciones.reaccion')->middleware('auth');
+Route::get('/perfil_usuario/notificaciones', [App\Http\Controllers\notificacionController::class, 'index'])->name('user.notificaciones.index')->middleware('auth');
+Route::get('/perfil_usuario/notificaciones/{notification}/abrir', [App\Http\Controllers\notificacionController::class, 'abrir'])->name('user.notificaciones.abrir')->middleware('auth');
+Route::post('/perfil_usuario/notificaciones/leer-todas', [App\Http\Controllers\notificacionController::class, 'leerTodas'])->name('user.notificaciones.leer.todas')->middleware('auth');
+Route::get('/perfil_usuario/publicaciones/archivo/{archivo}/ver', [publicacionController::class, 'verArchivo'])->name('publicaciones.archivo.ver')->middleware('auth');
+Route::get('/perfil_usuario/publicaciones/archivo/{archivo}/descargar', [publicacionController::class, 'descargarArchivo'])->name('publicaciones.archivo.descargar')->middleware('auth');
 
 //Rutas del llenado de los indicadores
 Route::get('/perfil_usuario/indicador/{indicador}', [indicadorController::class, 'show_indicador_user'])->name('show.indicador.user')->middleware('auth');
@@ -298,6 +306,7 @@ Route::delete('/perfil_admin/recordatorios/eliminar/{recordatorio}', [recordator
 Route::get('/perfil_admin/formatos_reevaluacion', [ReevaluacionProveedorController::class, 'gestion_formatos_index'])->name('reevaluaciones.gestion.formatos')->middleware('auth:admin');
 Route::get('/perfil_admin/formatos_reevaluacion/editar/{formato}', [ReevaluacionProveedorController::class, 'gestion_formato_editar'])->name('reevaluaciones.editar.formato')->middleware('auth:admin');
 Route::patch('/perfil_admin/formatos_reevaluacion/editar/{formato}', [ReevaluacionProveedorController::class, 'gestion_formato_update'])->name('reevaluaciones.update.formato')->middleware('auth:admin');
+Route::patch('/perfil_admin/formatos_reevaluacion/editar/{formato}/criterios', [ReevaluacionProveedorController::class, 'criterios_bulk_update'])->name('reevaluaciones.criterios.bulk')->middleware('auth:admin');
 Route::post('/perfil_admin/formatos_reevaluacion/editar/{formato}/criterios', [ReevaluacionProveedorController::class, 'criterio_store'])->name('reevaluaciones.criterio.store')->middleware('auth:admin');
 Route::patch('/perfil_admin/formatos_reevaluacion/editar/{formato}/criterios/{criterio}', [ReevaluacionProveedorController::class, 'criterio_update'])->name('reevaluaciones.criterio.update')->middleware('auth:admin');
 Route::delete('/perfil_admin/formatos_reevaluacion/editar/{formato}/criterios/{criterio}', [ReevaluacionProveedorController::class, 'criterio_destroy'])->name('reevaluaciones.criterio.destroy')->middleware('auth:admin');
@@ -402,6 +411,8 @@ Route::post('/perfil_cliente', [userController::class, 'cerrar_session_cliente']
 
 //Ruta para el eliminado de la info del indicador
 Route::delete('perfil_usuario/indicador/eliminar_info/{id}', [indicadorController::class, 'borrar_info_indicador'])->name('borrar.info.indicador')->middleware('auth');
+//Ruta para el eliminado de la info del indicador (vista robusta, requiere credenciales de admin)
+Route::delete('perfil_usuario/indicador_robusto/eliminar_info_admin/{id}', [indicadorController::class, 'borrar_info_indicador_admin'])->name('borrar.info.indicador.admin')->middleware('auth');
 
 //Publicaciones
 Route::get('/perfil_admin/publicaciones', [publicacionController::class, 'index'])->name('publicaciones.index')->middleware('auth:admin');
@@ -411,6 +422,7 @@ Route::get('/perfil_admin/publicaciones/{publicacion}/editar', [publicacionContr
 Route::put('/perfil_admin/publicaciones/{publicacion}', [publicacionController::class, 'update'])->name('publicaciones.update')->middleware('auth:admin');
 Route::delete('/perfil_admin/publicaciones/{publicacion}', [publicacionController::class, 'destroy'])->name('publicaciones.destroy')->middleware('auth:admin');
 Route::delete('/perfil_admin/publicaciones/archivo/{archivo}', [publicacionController::class, 'destroyArchivo'])->name('publicaciones.archivo.destroy')->middleware('auth:admin');
+
 
 
 //Ruta para mostrar la visualizacion de las encuestas

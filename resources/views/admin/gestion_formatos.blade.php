@@ -69,7 +69,7 @@
                                     <th><small class="text-muted fw-semibold text-uppercase">Nombre</small></th>
                                     <th><small class="text-muted fw-semibold text-uppercase">Código</small></th>
                                     <th><small class="text-muted fw-semibold text-uppercase">Ver. / Vigencia</small></th>
-                                    <th><small class="text-muted fw-semibold text-uppercase">Cálculo</small></th>
+                                    {{-- <th><small class="text-muted fw-semibold text-uppercase">Cálculo</small></th> --}}
                                     <th class="text-center"><small class="text-muted fw-semibold text-uppercase">Criterios</small></th>
                                     <th class="text-center"><small class="text-muted fw-semibold text-uppercase">Usuarios</small></th>
                                     <th class="text-center"><small class="text-muted fw-semibold text-uppercase">Estado</small></th>
@@ -88,11 +88,11 @@
                                             <small class="d-block">V. {{ $formato->version ?? '—' }}</small>
                                             <small class="text-muted">{{ $formato->vigencia ?? '—' }}</small>
                                         </td>
-                                        <td>
+                                        {{-- <td>
                                             <span class="badge {{ $formato->tipo_calculo === 'ponderado' ? 'bg-info bg-opacity-10 text-info' : 'bg-secondary bg-opacity-10 text-muted' }} border">
                                                 {{ $formato->tipo_calculo === 'ponderado' ? 'Ponderado' : 'Puntos' }}
                                             </span>
-                                        </td>
+                                        </td> --}}
                                         <td class="text-center"><span class="badge bg-dark bg-opacity-10 text-dark">{{ $formato->criterios_count }}</span></td>
                                         <td class="text-center"><span class="badge bg-dark bg-opacity-10 text-dark">{{ $formato->usuarios_count }}</span></td>
                                         <td class="text-center">

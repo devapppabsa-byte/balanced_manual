@@ -174,6 +174,44 @@ class ReevaluacionProveedorController extends Controller
         return back()->with('success', 'Criterio agregado correctamente.');
     }
 
+    public function criterios_bulk_update(Request $request, FormatoReevaluacion $formato)
+    {
+        $request->validate([
+            'criterios' => 'required|array|min:1',
+            'criterios.*.id' => 'required|integer',
+            'criterios.*.peso' => 'required|numeric|min:0.01|max:100',
+        ]);
+
+        $permitidos = $formato->criterios()->pluck('id')->map(fn ($id) => (int) $id)->all();
+
+        foreach ($request->criterios as $fila) {
+            abort_unless(isset($fila['id']) && in_array((int) $fila['id'], $permitidos, true), 404);
+        }
+
+        try {
+            DB::transaction(function () use ($request, $formato) {
+                foreach ($request->criterios as $fila) {
+                    $formato->criterios()->whereKey($fila['id'])->update([
+                        'peso' => $fila['peso'],
+                    ]);
+                }
+
+                $this->validarSumaCriterios($formato);
+            });
+        } catch (\RuntimeException $e) {
+            return back()->withInput()->withErrors(['criterios' => $e->getMessage()]);
+        }
+
+        LogBalanced::create([
+            'autor' => $this->autorAdmin(),
+            'accion' => 'edit',
+            'descripcion' => "Se actualizaron los pesos de los criterios del formato '{$formato->nombre}' (ID: {$formato->id}).",
+            'ip' => request()->ip(),
+        ]);
+
+        return back()->with('success', 'Pesos actualizados correctamente.');
+    }
+
     public function criterio_update(Request $request, FormatoReevaluacion $formato, FormatoReevaluacionCriterio $criterio)
     {
         abort_unless($criterio->id_formato === $formato->id, 404);
@@ -269,7 +307,11 @@ class ReevaluacionProveedorController extends Controller
         $request->validate([
             'etiqueta' => 'required|string|max:60',
             'valor' => 'required|numeric|min:0|max:100',
+            'es_no_aplica' => 'nullable|boolean',
         ]);
+
+        $esNoAplica = $request->boolean('es_no_aplica');
+        $valor = $esNoAplica ? 0 : $request->valor;
 
         $posicion = (int) $criterio->opciones()->max('posicion') + 1;
 
@@ -277,7 +319,8 @@ class ReevaluacionProveedorController extends Controller
             'id_criterio' => $criterio->id,
             'posicion' => $posicion,
             'etiqueta' => $request->etiqueta,
-            'valor' => $request->valor,
+            'valor' => $valor,
+            'es_no_aplica' => $esNoAplica,
         ]);
 
         LogBalanced::create([
@@ -297,13 +340,18 @@ class ReevaluacionProveedorController extends Controller
         $request->validate([
             'etiqueta' => 'required|string|max:60',
             'valor' => 'required|numeric|min:0|max:100',
+            'es_no_aplica' => 'nullable|boolean',
         ]);
 
-        $antes = "{$opcion->etiqueta} | {$opcion->valor}";
+        $esNoAplica = $request->boolean('es_no_aplica');
+        $valor = $esNoAplica ? 0 : $request->valor;
+
+        $antes = "{$opcion->etiqueta} | {$opcion->valor} | " . ($opcion->es_no_aplica ? 'N/A' : 'NA');
 
         $opcion->update([
             'etiqueta' => $request->etiqueta,
-            'valor' => $request->valor,
+            'valor' => $valor,
+            'es_no_aplica' => $esNoAplica,
         ]);
 
         LogBalanced::create([
@@ -549,14 +597,20 @@ class ReevaluacionProveedorController extends Controller
 
         $idsArea = $formatosArea->pluck('id');
 
-        $pendientes = $idsArea->isEmpty() ? collect() : ReevaluacionProveedor::with('formato', 'proveedor')
+        $pendientes = $idsArea->isEmpty() ? collect() : ReevaluacionProveedor::with([
+                'formato' => fn ($q) => $q->with(['criterios.departamento']),
+                'proveedor',
+                'aportes.departamento',
+            ])
             ->where('estado', 'abierto')
             ->whereIn('id_formato', $idsArea)
             ->whereDoesntHave('aportes', fn ($q) => $q->where('id_departamento', $idDepto))
             ->orderByDesc('created_at')
             ->get();
 
-        return view('user.mis_formatos', compact('asignaciones', 'formatosArea', 'pendientes'));
+        $pendientesPorFormato = $pendientes->groupBy('id_formato');
+
+        return view('user.mis_formatos', compact('asignaciones', 'formatosArea', 'pendientes', 'pendientesPorFormato'));
     }
 
     private function historialParaUsuario($user)
@@ -566,7 +620,8 @@ class ReevaluacionProveedorController extends Controller
                 $q->where('id_user', $user->id)
                     ->orWhereHas('formato.criterios', fn ($c) => $c->where('id_departamento', $user->id_departamento));
             })
-            ->orderByDesc('fecha_evaluacion');
+            ->orderByDesc('created_at')
+            ->orderByDesc('id');
     }
 
     /* ======================================================================
@@ -577,8 +632,23 @@ class ReevaluacionProveedorController extends Controller
     {
         abort_unless($formato->activo, 404);
 
+        if (method_exists($formato, 'capturaServicioLaboratorio') && $formato->capturaServicioLaboratorio()) {
+            abort(403, 'Este formato se evalúa desde el formulario individual.');
+        }
+
         $idDepto = auth()->user()->id_departamento;
         abort_if($idDepto === null, 403, 'Tu usuario no tiene un área asignada.');
+
+        $criterios = $formato->criterios()->get();
+        if ($criterios->isEmpty()) {
+            abort(403, 'Este formato no tiene criterios definidos.');
+        }
+
+        if ($criterios->every(function ($c) {
+            return $c->id_departamento === null;
+        })) {
+            return (int) $idDepto;
+        }
 
         abort_unless(
             $formato->criterios()->where('id_departamento', $idDepto)->exists(),
@@ -600,21 +670,56 @@ class ReevaluacionProveedorController extends Controller
 
     public function nueva_reevaluacion_area(FormatoReevaluacion $formato)
     {
+        if (method_exists($formato, 'capturaServicioLaboratorio') && $formato->capturaServicioLaboratorio()) {
+            return redirect()->route('reevaluaciones.llenar.formato', $formato->id)->with('success', 'Este formato se evalúa desde el formulario individual.');
+        }
+
         $idDepto = $this->departamentoParticipante($formato);
 
         $formato->load('categoria');
         [$proveedores] = $this->propsCompartidos($formato);
 
+        // Cargar TODOS los criterios del formato para vista completa
         $criterios = $formato->criterios()
-            ->where(function ($q) use ($idDepto) {
-                $q->where('id_departamento', $idDepto)->orWhereNull('id_departamento');
-            })
-            ->with('opciones')
+            ->with(['opciones', 'departamento'])
+            ->orderBy('posicion')
+            ->orderBy('id')
             ->get();
 
-        $reevaluacion = null;
+        // Criterios editables para el área actual (propios + sin departamento)
+        $idsEditables = $criterios
+            ->filter(function ($c) use ($idDepto) {
+                return $c->id_departamento === null || (int) $c->id_departamento === (int) $idDepto;
+            })
+            ->pluck('id');
 
-        return view('user.area_reevaluacion', compact('formato', 'proveedores', 'criterios', 'reevaluacion'));
+        $reevaluacion = null;
+        $detallesPorCriterio = collect();
+        $aportes = collect();
+        $totalAcumuladoBase = 0;
+        $departamentosInvolucrados = $criterios->pluck('departamento')->filter()->unique('id')->values();
+        $aportesPorDepto = collect();
+        $areasResumen = $departamentosInvolucrados->map(function ($d) use ($aportesPorDepto) {
+            return [
+                'departamento' => $d,
+                'completado' => false,
+                'aporte' => null,
+            ];
+        });
+
+        return view('user.area_reevaluacion', compact(
+            'formato',
+            'proveedores',
+            'criterios',
+            'reevaluacion',
+            'idsEditables',
+            'detallesPorCriterio',
+            'aportes',
+            'totalAcumuladoBase',
+            'departamentosInvolucrados',
+            'aportesPorDepto',
+            'areasResumen'
+        ));
     }
 
     public function crear_folio_area(Request $request, FormatoReevaluacion $formato)
@@ -629,7 +734,7 @@ class ReevaluacionProveedorController extends Controller
             ->get();
 
         $datos = $this->validarDatosCompartidos($request);
-        $this->validarRespuestas($request, $criterios);
+        $this->validarRespuestas($request, $criterios, $formato);
 
         $idProveedor = $this->resolverProveedor($formato, $datos['proveedor']);
         if ($formato->id_categoria && ! $idProveedor) {
@@ -661,18 +766,20 @@ class ReevaluacionProveedorController extends Controller
 
         [$reevaluacion, $completado] = $resultado;
 
+        $folioCod = $reevaluacion->folioCodigo();
+
         LogBalanced::create([
             'autor' => 'Id: ' . auth()->id() . ' - ' . auth()->user()->name . ' - ' . auth()->user()->puesto,
             'accion' => 'add',
-            'descripcion' => "Se inició la reevaluación del formato '{$formato->nombre}' (ID: {$formato->id}) para el proveedor '{$datos['proveedor']}' (folio ID: {$reevaluacion->id}). Aporte del área ID: {$idDepto}.",
+            'descripcion' => "Se inició la reevaluación del formato '{$formato->nombre}' (ID: {$formato->id}) para el proveedor '{$datos['proveedor']}' (folio #{$folioCod} / ID: {$reevaluacion->id}). Aporte del área ID: {$idDepto}.",
             'ip' => request()->ip(),
         ]);
 
         if ($completado) {
-            return redirect()->route('reevaluaciones.historial.user')->with('success', 'Reevaluación completada correctamente (calificación ' . $reevaluacion->fresh()->calificacion_total . ').');
+            return redirect()->route('reevaluaciones.historial.user')->with('success', "Folio #{$folioCod} completado correctamente (calificación " . $reevaluacion->fresh()->calificacion_total . ").");
         }
 
-        return redirect()->route('reevaluaciones.mis.formatos')->with('success', 'Tu parte se registró correctamente. El folio queda pendiente de las demás áreas.');
+        return redirect()->route('reevaluaciones.mis.formatos')->with('success', "Folio #{$folioCod} creado correctamente. Tu parte se registró y queda pendiente de las demás áreas.");
     }
 
     public function llenar_aporte_area(FormatoReevaluacion $formato, ReevaluacionProveedor $reevaluacion)
@@ -693,15 +800,69 @@ class ReevaluacionProveedorController extends Controller
         $formato->load('categoria');
         [$proveedores] = $this->propsCompartidos($formato);
 
-        $yaRespondidos = ReevaluacionDetalle::where('id_reevaluacion', $reevaluacion->id)->pluck('id_criterio');
+        $reevaluacion->load([
+            'detalles.opcion',
+            'detalles.aporte.user',
+            'detalles.aporte.departamento',
+            'aportes.user',
+            'aportes.departamento',
+        ]);
 
+        // Cargar TODOS los criterios del formato para vista completa
         $criterios = $formato->criterios()
-            ->where('id_departamento', $idDepto)
-            ->whereNotIn('id', $yaRespondidos)
-            ->with('opciones')
+            ->with(['opciones', 'departamento'])
+            ->orderBy('posicion')
+            ->orderBy('id')
             ->get();
 
-        return view('user.area_reevaluacion', compact('formato', 'proveedores', 'criterios', 'reevaluacion'));
+        // Criterios pendientes de este área para editar
+        $yaRespondidosPorFolio = $reevaluacion->detalles()->pluck('id_criterio')->unique();
+
+        $criteriosEditables = $criterios->filter(function ($c) use ($idDepto, $yaRespondidosPorFolio) {
+            if ($c->id_departamento === null) {
+                return ! $yaRespondidosPorFolio->contains($c->id);
+            }
+
+            if ((int) $c->id_departamento !== (int) $idDepto) {
+                return false;
+            }
+
+            return ! $yaRespondidosPorFolio->contains($c->id);
+        });
+
+        $idsEditables = $criteriosEditables->pluck('id');
+
+        $detallesPorCriterio = $reevaluacion->detalles->groupBy('id_criterio');
+        $aportes = $reevaluacion->aportes;
+        $totalAcumuladoBase = $this->calcularTotalFolio($formato, $criterios, $reevaluacion);
+
+        $departamentosInvolucrados = $criterios->pluck('departamento')->filter()->unique('id')->values();
+        $aportesPorDepto = $aportes->keyBy('id_departamento');
+
+        $areasResumen = $departamentosInvolucrados->map(function ($d) use ($aportesPorDepto, $idDepto) {
+            $aporte = $aportesPorDepto->get((int) $d->id);
+
+            return [
+                'departamento' => $d,
+                'completado' => $aporte !== null,
+                'aporte' => $aporte,
+                'esActual' => (int) $d->id === (int) $idDepto,
+            ];
+        });
+
+        return view('user.area_reevaluacion', compact(
+            'formato',
+            'proveedores',
+            'criterios',
+            'reevaluacion',
+            'idsEditables',
+            'detallesPorCriterio',
+            'aportes',
+            'totalAcumuladoBase',
+            'departamentosInvolucrados',
+            'aportesPorDepto',
+            'areasResumen'
+        ));
     }
 
     public function guardar_aporte_area(Request $request, FormatoReevaluacion $formato, ReevaluacionProveedor $reevaluacion)
@@ -728,7 +889,7 @@ class ReevaluacionProveedorController extends Controller
 
         abort_if($criterios->isEmpty(), 403, 'No hay criterios pendientes para tu área en este folio.');
 
-        $this->validarRespuestas($request, $criterios);
+        $this->validarRespuestas($request, $criterios, $formato);
 
         $completado = DB::transaction(function () use ($request, $formato, $criterios, $reevaluacion, $idDepto) {
             $this->registrarAporte($request, $formato, $criterios, $reevaluacion, $idDepto);
@@ -736,18 +897,20 @@ class ReevaluacionProveedorController extends Controller
             return $this->talVezCompletarFolio($formato, $reevaluacion);
         });
 
+        $folioCod = $reevaluacion->folioCodigo();
+
         LogBalanced::create([
             'autor' => 'Id: ' . auth()->id() . ' - ' . auth()->user()->name . ' - ' . auth()->user()->puesto,
             'accion' => 'edit',
-            'descripcion' => "Se registró el aporte del área ID: {$idDepto} en el folio ID: {$reevaluacion->id} del formato '{$formato->nombre}' (ID: {$formato->id}).",
+            'descripcion' => "Se registró el aporte del área ID: {$idDepto} en el folio #{$folioCod} / ID: {$reevaluacion->id} del formato '{$formato->nombre}' (ID: {$formato->id}).",
             'ip' => request()->ip(),
         ]);
 
         if ($completado) {
-            return redirect()->route('reevaluaciones.historial.user')->with('success', 'Reevaluación completada correctamente (calificación ' . $reevaluacion->fresh()->calificacion_total . ').');
+            return redirect()->route('reevaluaciones.historial.user')->with('success', "Folio #{$folioCod} completado correctamente (calificación " . $reevaluacion->fresh()->calificacion_total . ").");
         }
 
-        return redirect()->route('reevaluaciones.mis.formatos')->with('success', 'Tu parte se registró correctamente. El folio queda pendiente de las demás áreas.');
+        return redirect()->route('reevaluaciones.mis.formatos')->with('success', "Tu parte del Folio #{$folioCod} se registró correctamente. Queda pendiente de las demás áreas.");
     }
 
     private function validarDatosCompartidos(Request $request): array
@@ -771,19 +934,66 @@ class ReevaluacionProveedorController extends Controller
         ];
     }
 
-    private function validarRespuestas(Request $request, $criterios): void
+    private function validarRespuestas(Request $request, $criterios, FormatoReevaluacion $formato): void
     {
+        if ($formato->capturaServicioLaboratorio()) {
+            $this->validarServicioLaboratorio($request, $criterios);
+            return;
+        }
+
         foreach ($criterios as $criterio) {
             if ($criterio->tipo_entrada === 'radio') {
                 $request->validate([
                     "respuestas.{$criterio->id}" => 'required|exists:formato_reevaluacion_opciones,id',
                 ]);
             } else {
+                $esNumeroUnico = $formato->capturaNumeroUnico($criterio);
+                $maximoNumero = $formato->tipo_calculo === 'ponderado' ? 100 : (float) $criterio->peso;
+                $minNumero = $esNumeroUnico ? 1 : 0;
+                $reglasArray = $esNumeroUnico ? ['required', 'array', 'size:1'] : ['required', 'array', 'min:1'];
                 $request->validate([
-                    "numeros.{$criterio->id}" => 'required|array|min:1',
-                    "numeros.{$criterio->id}.*" => 'required|numeric|min:0|max:' . $criterio->peso,
+                    "numeros.{$criterio->id}" => $reglasArray,
+                    "numeros.{$criterio->id}.*" => 'required|numeric|min:' . $minNumero . '|max:' . $maximoNumero,
                 ]);
             }
+        }
+    }
+
+    private function validarServicioLaboratorio(Request $request, $criterios): void
+    {
+        $request->validate([
+            'laboratorio.precision' => 'required|array|min:1',
+            'laboratorio.precision.*.solicitados' => 'required|numeric|min:1',
+            'laboratorio.precision.*.esperados' => 'required|numeric|min:0',
+            'laboratorio.precision.*.calificacion' => 'required|numeric|min:0|max:50',
+            'laboratorio.tiempo' => 'required|array|min:1',
+            'laboratorio.tiempo.*.fecha_compromiso' => 'required|date',
+            'laboratorio.tiempo.*.fecha_entrega' => 'required|date',
+        ]);
+    }
+
+    private function puntajeTiempoLaboratorio(string $fechaCompromiso, string $fechaEntrega): float
+    {
+        try {
+            $comp = new \DateTime($fechaCompromiso);
+            $ent = new \DateTime($fechaEntrega);
+            if ($ent < $comp) {
+                return 0;
+            }
+            $diff = $ent->diff($comp);
+            $dias = (int) $diff->days;
+            if ($dias < 0) {
+                $dias = 0;
+            }
+            if ($dias <= 1) {
+                return 50;
+            }
+            if ($dias <= 4) {
+                return 30;
+            }
+            return 0;
+        } catch (\Throwable $e) {
+            return 0;
         }
     }
 
@@ -867,6 +1077,8 @@ class ReevaluacionProveedorController extends Controller
 
         $total = 0;
         $maximo = 0;
+        $maximoAplicable = 0;
+        $hayNoAplica = false;
 
         foreach ($criterios as $criterio) {
             $items = $detalles->get($criterio->id, collect());
@@ -875,25 +1087,63 @@ class ReevaluacionProveedorController extends Controller
                 $detalle = $items->first(fn ($d) => $d->id_opcion !== null);
                 $opcion = $detalle ? FormatoReevaluacionOpcion::find($detalle->id_opcion) : null;
                 if ($opcion) {
-                    $total += $formato->tipo_calculo === 'ponderado'
+                    if ($opcion->es_no_aplica) {
+                        $hayNoAplica = true;
+                        continue;
+                    }
+
+                    $aporte = $formato->tipo_calculo === 'ponderado'
                         ? ($opcion->valor / 100) * $criterio->peso
                         : (float) $opcion->valor;
+
+                    $total += $aporte;
+                    $maximo += (float) $criterio->peso;
+                    $maximoAplicable += (float) $criterio->peso;
+                    continue;
                 }
+                $maximo += (float) $criterio->peso;
+                continue;
             } else {
                 $valores = $items->pluck('puntos_obtenidos')->map(fn ($v) => (float) $v);
                 if ($valores->isNotEmpty()) {
-                    $total += $valores->sum() / $valores->count();
+                    $promedio = $valores->sum() / $valores->count();
+                    if ($formato->tipo_calculo === 'ponderado') {
+                        $total += ($promedio / 100) * (float) $criterio->peso;
+                    } else {
+                        $total += $promedio;
+                    }
+                    $maximo += (float) $criterio->peso;
+                    $maximoAplicable += (float) $criterio->peso;
+                } else {
+                    $maximo += (float) $criterio->peso;
                 }
             }
-
-            $maximo += (float) $criterio->peso;
         }
 
-        if ($maximo > 0 && $total > $maximo) {
+        if ($hayNoAplica) {
+            if ($maximoAplicable > 0) {
+                $total = ($total / $maximoAplicable) * 100;
+                $maximo = $maximoAplicable;
+            } else {
+                $total = 0;
+                $maximo = 0;
+            }
+        } elseif ($maximo > 0 && $total > $maximo) {
             $total = $maximo;
         }
 
         return round($total, 2);
+    }
+
+    private function datosDepartamentoPlantaUsuario(): array
+    {
+        $user = auth()->user()->loadMissing('departamento');
+        $dep = $user->departamento;
+
+        return [
+            'departamento' => $dep->nombre ?? null,
+            'planta' => $dep && $dep->planta ? 'Planta ' . $dep->planta : null,
+        ];
     }
 
     public function llenar_formato(FormatoReevaluacion $formato)
@@ -911,7 +1161,9 @@ class ReevaluacionProveedorController extends Controller
             ? Proveedor::where('id_categoria', $formato->id_categoria)->orderBy('nombre')->pluck('nombre')
             : collect();
 
-        return view('user.llenar_formato', compact('formato', 'proveedores'));
+        $datosUsuario = $this->datosDepartamentoPlantaUsuario();
+
+        return view('user.llenar_formato', compact('formato', 'proveedores', 'datosUsuario'));
     }
 
     public function guardar_reevaluacion(Request $request, FormatoReevaluacion $formato)
@@ -935,26 +1187,110 @@ class ReevaluacionProveedorController extends Controller
             'observaciones' => 'nullable|string|max:5000',
         ]);
 
+        $user = auth()->user()->loadMissing('departamento');
+        $datosUsuario = $this->datosDepartamentoPlantaUsuario();
+
+        if ($formato->pide_departamento && empty($datosUsuario['departamento'])) {
+            return back()->withErrors(['Tu usuario no tiene departamento asignada. Contacta al administrador.'])->withInput();
+        }
+
+        if ($formato->pide_planta && empty($datosUsuario['planta'])) {
+            return back()->withErrors(['Tu usuario no tiene planta asignada. Contacta al administrador.'])->withInput();
+        }
+
+        $departamento = $formato->pide_departamento ? ($datosUsuario['departamento'] ?? null) : null;
+        $planta = $formato->pide_planta ? ($datosUsuario['planta'] ?? null) : null;
+
         $criterioPorId = $criterios->keyBy('id');
 
         // Validación de las respuestas por criterio
-        foreach ($criterios as $criterio) {
-            if ($criterio->tipo_entrada === 'radio') {
-                $request->validate([
-                    "respuestas.{$criterio->id}" => 'required|exists:formato_reevaluacion_opciones,id',
-                ]);
-            } else {
-                $request->validate([
-                    "numeros.{$criterio->id}" => 'required|array|min:1',
-                    "numeros.{$criterio->id}.*" => 'required|numeric|min:0|max:' . $criterio->peso,
-                ]);
-            }
-        }
+        $this->validarRespuestas($request, $criterios, $formato);
 
         // Recálculo en servidor
-        $totales = $this->calcularPuntaje($formato, $criterios, $request->respuestas ?? [], $request->numeros ?? []);
-        $total = $totales['total'];
-        $dictamen = $this->dictamenPara($formato, $total);
+        if ($formato->capturaServicioLaboratorio()) {
+            $criteriosOrdenados = $criterios->sortBy('posicion')->values();
+            $criterioPrecision = $criteriosOrdenados->first();
+            $criterioTiempo = $criteriosOrdenados->skip(1)->first() ?? $criteriosOrdenados->last();
+
+            $filasPrecision = $request->input('laboratorio.precision', []);
+            $filasTiempo = $request->input('laboratorio.tiempo', []);
+
+            $puntajesPrecision = [];
+            $puntajesTiempo = [];
+
+            $datosPrecision = [];
+            $datosTiempo = [];
+
+            foreach ($filasPrecision as $idx => $fila) {
+                $sol = (float) ($fila['solicitados'] ?? 0);
+                $esp = (float) ($fila['esperados'] ?? 0);
+                $var = $sol - $esp;
+                $p = (float) ($fila['calificacion'] ?? 0);
+                $puntajesPrecision[] = $p;
+                $datosPrecision[] = [
+                    'tipo' => 'precision',
+                    'solicitados' => $sol,
+                    'esperados' => $esp,
+                    'variacion' => $var,
+                    'calificacion' => $p,
+                ];
+            }
+
+            foreach ($filasTiempo as $idx => $fila) {
+                $fc = $fila['fecha_compromiso'] ?? null;
+                $fe = $fila['fecha_entrega'] ?? null;
+                $fenv = $fila['fecha_envio'] ?? null;
+                $p = $this->puntajeTiempoLaboratorio($fc, $fe);
+                $dias = 0;
+                try {
+                    if ($fc && $fe) {
+                        $c = new \DateTime($fc);
+                        $e = new \DateTime($fe);
+                        if ($e >= $c) {
+                            $dias = $e->diff($c)->days;
+                        }
+                    }
+                } catch (\Throwable $th) {
+                    $dias = 0;
+                }
+                $puntajesTiempo[] = $p;
+                $datosTiempo[] = [
+                    'tipo' => 'tiempo',
+                    'fecha_envio' => $fenv,
+                    'fecha_compromiso' => $fc,
+                    'fecha_entrega' => $fe,
+                    'dias_demora' => $dias,
+                ];
+            }
+
+            $promPrecision = count($puntajesPrecision) > 0 ? array_sum($puntajesPrecision) / count($puntajesPrecision) : 0;
+            $promTiempo = count($puntajesTiempo) > 0 ? array_sum($puntajesTiempo) / count($puntajesTiempo) : 0;
+
+            $numerosLab = [];
+            if ($criterioPrecision) {
+                $numerosLab[$criterioPrecision->id] = [$promPrecision];
+            }
+            if ($criterioTiempo) {
+                $numerosLab[$criterioTiempo->id] = [$promTiempo];
+            }
+
+            $totales = $this->calcularPuntaje($formato, $criterios, [], $numerosLab);
+            $total = $totales['total'];
+            $dictamen = $this->dictamenPara($formato, $total);
+            $datosGuardado = [
+                'precision' => $datosPrecision,
+                'tiempo' => $datosTiempo,
+                'promedios' => [
+                    'precision' => round($promPrecision, 2),
+                    'tiempo' => round($promTiempo, 2),
+                ],
+            ];
+        } else {
+            $totales = $this->calcularPuntaje($formato, $criterios, $request->respuestas ?? [], $request->numeros ?? []);
+            $total = $totales['total'];
+            $dictamen = $this->dictamenPara($formato, $total);
+            $datosGuardado = null;
+        }
 
         $proveedorQuery = Proveedor::where('nombre', $request->proveedor);
 
@@ -968,14 +1304,14 @@ class ReevaluacionProveedorController extends Controller
             return back()->withErrors(['El proveedor seleccionado no pertenece a la categoría asignada a este formato.'])->withInput();
         }
 
-        DB::transaction(function () use ($request, $formato, $criterios, $totales, $total, $dictamen, $idProveedor) {
+        DB::transaction(function () use ($request, $formato, $criterios, $totales, $total, $dictamen, $idProveedor, $departamento, $planta, $datosGuardado) {
             $reevaluacion = ReevaluacionProveedor::create([
                 'id_formato' => $formato->id,
                 'id_user' => auth()->id(),
                 'id_proveedor' => $idProveedor,
                 'proveedor_nombre' => $request->proveedor,
-                'departamento' => $request->departamento,
-                'planta' => $request->planta,
+                'departamento' => $departamento,
+                'planta' => $planta,
                 'producto' => $request->producto,
                 'firma' => auth()->user()->name,
                 'fecha_evaluacion' => $request->fecha_evaluacion,
@@ -983,6 +1319,44 @@ class ReevaluacionProveedorController extends Controller
                 'dictamen' => $dictamen,
                 'observaciones' => $request->observaciones,
             ]);
+
+            if ($formato->capturaServicioLaboratorio()) {
+                $criteriosOrdenados = $criterios->sortBy('posicion')->values();
+                $criterioPrecision = $criteriosOrdenados->first();
+                $criterioTiempo = $criteriosOrdenados->skip(1)->first() ?? $criteriosOrdenados->last();
+
+                if ($criterioPrecision) {
+                    $filasPrecision = $datosGuardado['precision'] ?? [];
+                    foreach (array_values($filasPrecision) as $i => $fila) {
+                        $pFila = (float) ($fila['calificacion'] ?? 0);
+                        ReevaluacionDetalle::create([
+                            'id_reevaluacion' => $reevaluacion->id,
+                            'id_criterio' => $criterioPrecision->id,
+                            'id_opcion' => null,
+                            'puntos_obtenidos' => $pFila,
+                            'numero_fila' => $i + 1,
+                            'datos' => $fila,
+                        ]);
+                    }
+                }
+
+                if ($criterioTiempo) {
+                    $filasTiempo = $datosGuardado['tiempo'] ?? [];
+                    foreach (array_values($filasTiempo) as $i => $fila) {
+                        $pFila = $this->puntajeTiempoLaboratorio($fila['fecha_compromiso'] ?? null, $fila['fecha_entrega'] ?? null);
+                        ReevaluacionDetalle::create([
+                            'id_reevaluacion' => $reevaluacion->id,
+                            'id_criterio' => $criterioTiempo->id,
+                            'id_opcion' => null,
+                            'puntos_obtenidos' => $pFila,
+                            'numero_fila' => $i + 1,
+                            'datos' => $fila,
+                        ]);
+                    }
+                }
+
+                return;
+            }
 
             foreach ($criterios as $criterio) {
                 if ($criterio->tipo_entrada === 'radio') {
@@ -1049,10 +1423,25 @@ class ReevaluacionProveedorController extends Controller
             ->pluck('id');
         $idsFormatos = $idsFormatos->merge($idsArea)->unique()->values();
 
+        // Incluir formatos donde el usuario haya registrado aporte aunque no esté asignado
+        $idsPorAporte = ReevaluacionAporte::where('id_user', auth()->id())
+            ->with('reevaluacion:id,id_formato')
+            ->get()
+            ->pluck('reevaluacion.id_formato')
+            ->filter();
+        if ($idsPorAporte->isNotEmpty()) {
+            $idsFormatos = $idsFormatos->merge($idsPorAporte)->unique()->values();
+        }
+
         $query = ReevaluacionProveedor::with('formato', 'user', 'proveedor')
             ->where('estado', 'completado')
-            ->where('id_user', auth()->id())
-            ->whereIn('id_formato', $idsFormatos);
+            ->whereIn('id_formato', $idsFormatos)
+            ->where(function ($q) {
+                $q->where('id_user', auth()->id())
+                    ->orWhereHas('aportes', function ($a) {
+                        $a->where('id_user', auth()->id());
+                    });
+            });
 
         if ($request->filled('formato') && $idsFormatos->contains((int) $request->formato)) {
             $query->where('id_formato', $request->formato);
@@ -1124,26 +1513,7 @@ class ReevaluacionProveedorController extends Controller
 
     public function estadisticas_reevaluaciones(Request $request)
     {
-        $query = ReevaluacionProveedor::with('formato', 'user', 'proveedor')->where('estado', 'completado');
-
-        if ($request->filled('formato')) {
-            $query->where('id_formato', $request->formato);
-        }
-        if ($request->filled('categoria')) {
-            $query->whereHas('proveedor', fn ($q) => $q->where('id_categoria', $request->categoria));
-        }
-        if ($request->filled('proveedor')) {
-            $query->where('id_proveedor', $request->proveedor);
-        }
-        if ($request->filled('fecha_inicio')) {
-            $query->where('fecha_evaluacion', '>=', $request->fecha_inicio);
-        }
-        if ($request->filled('fecha_fin')) {
-            $query->where('fecha_evaluacion', '<=', $request->fecha_fin);
-        }
-        if ($request->filled('dictamen')) {
-            $query->where('dictamen', $request->dictamen);
-        }
+        $query = $this->filtrarReevaluaciones($request)->with('formato', 'user.departamento', 'proveedor');
 
         $reevaluaciones = $query->orderByDesc('fecha_evaluacion')->get();
 
@@ -1179,6 +1549,13 @@ class ReevaluacionProveedorController extends Controller
         $categorias = ProveedorCategoria::orderBy('nombre')->get();
         $proveedores = Proveedor::orderBy('nombre')->get(['id', 'nombre', 'id_categoria']);
 
+        $plantas = \App\Models\Departamento::query()
+            ->whereNotNull('planta')
+            ->where('planta', '<>', '')
+            ->distinct()
+            ->orderBy('planta')
+            ->pluck('planta');
+
         return view('admin.estadisticas_reevaluaciones', compact(
             'reevaluaciones',
             'total',
@@ -1189,7 +1566,8 @@ class ReevaluacionProveedorController extends Controller
             'porMes',
             'formatos',
             'categorias',
-            'proveedores'
+            'proveedores',
+            'plantas'
         ));
     }
 
@@ -1405,6 +1783,21 @@ class ReevaluacionProveedorController extends Controller
         if ($request->filled('dictamen')) {
             $query->where('dictamen', $request->dictamen);
         }
+        if ($request->filled('planta')) {
+            $planta = $request->planta;
+            if ($planta === 'sin_planta') {
+                $query->where(function ($q) {
+                    $q->whereDoesntHave('user.departamento')
+                        ->orWhereHas('user.departamento', function ($d) {
+                            $d->whereNull('planta')->orWhere('planta', '');
+                        });
+                });
+            } else {
+                $query->whereHas('user.departamento', function ($q) use ($planta) {
+                    $q->where('planta', $planta);
+                });
+            }
+        }
 
         return $query;
     }
@@ -1442,8 +1835,13 @@ class ReevaluacionProveedorController extends Controller
         ];
         $dictamen = $request->input('dictamen');
 
+        $planta = $request->filled('planta')
+            ? ($request->planta === 'sin_planta' ? 'Sin planta' : 'Planta ' . $request->planta)
+            : 'Todas';
+
         return [
             'Formato' => $formato?->nombre ?? 'Todos',
+            'Planta' => $planta,
             'Categoría' => $categoriaNombre,
             'Proveedor' => $proveedor?->nombre ?? 'Todos',
             'Desde' => $request->filled('fecha_inicio') ? \Carbon\Carbon::parse($request->fecha_inicio)->format('d/m/Y') : 'Sin límite',
@@ -1457,12 +1855,20 @@ class ReevaluacionProveedorController extends Controller
         $aportes = [];
         $total = 0;
         $maximo = 0;
+        $maximoAplicable = 0;
+        $hayNoAplica = false;
 
         foreach ($criterios as $criterio) {
             if ($criterio->tipo_entrada === 'radio') {
                 if (isset($respuestas[$criterio->id])) {
                     $opcion = FormatoReevaluacionOpcion::find($respuestas[$criterio->id]);
                     if ($opcion) {
+                        if ($opcion->es_no_aplica) {
+                            $aportes[$criterio->id] = 0;
+                            $hayNoAplica = true;
+                            continue;
+                        }
+
                         $aporte = $formato->tipo_calculo === 'ponderado'
                             ? ($opcion->valor / 100) * $criterio->peso
                             : (float) $opcion->valor;
@@ -1470,19 +1876,37 @@ class ReevaluacionProveedorController extends Controller
                         $aportes[$criterio->id] = round($aporte, 2);
                         $total += $aporte;
                         $maximo += (float) $criterio->peso;
+                        $maximoAplicable += (float) $criterio->peso;
                     }
                 }
             } else {
                 $valores = $numeros[$criterio->id] ?? [];
                 $valores = array_map('floatval', array_values($valores));
                 $promedio = count($valores) > 0 ? array_sum($valores) / count($valores) : 0;
-                $aportes[$criterio->id] = round($promedio, 2);
-                $total += $promedio;
-                $maximo += (float) $criterio->peso;
+                if ($formato->tipo_calculo === 'ponderado') {
+                    $aporte = ($promedio / 100) * (float) $criterio->peso;
+                    $aportes[$criterio->id] = round($aporte, 2);
+                    $total += $aporte;
+                    $maximo += (float) $criterio->peso;
+                    $maximoAplicable += (float) $criterio->peso;
+                } else {
+                    $aportes[$criterio->id] = round($promedio, 2);
+                    $total += $promedio;
+                    $maximo += (float) $criterio->peso;
+                    $maximoAplicable += (float) $criterio->peso;
+                }
             }
         }
 
-        if ($maximo > 0 && $total > $maximo) {
+        if ($hayNoAplica) {
+            if ($maximoAplicable > 0) {
+                $total = ($total / $maximoAplicable) * 100;
+                $maximo = $maximoAplicable;
+            } else {
+                $total = 0;
+                $maximo = 0;
+            }
+        } elseif ($maximo > 0 && $total > $maximo) {
             $total = $maximo;
         }
 
@@ -1495,6 +1919,11 @@ class ReevaluacionProveedorController extends Controller
 
     private function dictamenPara(FormatoReevaluacion $formato, $total)
     {
+        $total = (float) $total;
+        if ($total <= 0) {
+            return 'no_aprobado';
+        }
+
         if ($formato->umbral_condicionado === null) {
             return $total >= $formato->umbral_aprobado ? 'aprobado' : 'no_aprobado';
         }

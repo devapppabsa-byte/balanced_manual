@@ -5,6 +5,7 @@
     use App\Models\IndicadorLleno;
     use App\Models\CampoForaneoInformacion;
 @endphp
+
 <div class="container-fluid sticky-top ">
     <div class="row bg-primary d-flex align-items-center justify-content-start ">
         <div class="col-12 col-sm-12 col-md-6 col-lg-10  py-3">
@@ -170,42 +171,101 @@
 </div>
 
 
-<div class="container-fluid py-3">
-    <div class="row justify-content-center">
-        <div class="col-12 col-md-10 col-lg-7 col-xl-6">
+@php
+    $hayPublicaciones = isset($publicaciones) && $publicaciones && $publicaciones->isNotEmpty();
+    $porPosicion = $hayPublicaciones ? $publicaciones->getCollection()->groupBy(function($p) {
+        $pos = $p->posicion ?? 'centro';
+        return in_array($pos, ['centro', 'derecha'], true) ? $pos : 'centro';
+    }) : collect();
+@endphp
 
-            <div class="mb-3">
-                <h5 class="fw-bold mb-0"><i class="fa-solid fa-newspaper text-primary me-2"></i>Publicaciones</h5>
-                <small class="text-muted">Lo más reciente aparece primero</small>
-            </div>
-
-            <div id="feed-publicaciones">
-                @forelse($publicaciones as $publicacion)
-                    @include('user.partials.publicacion_card', ['publicacion' => $publicacion])
-                @empty
-                    <div class="card border-0 shadow-sm">
-                        <div class="card-body text-center py-5">
-                            <i class="fa-solid fa-newspaper text-muted mb-3" style="font-size: 3rem; opacity: 0.3;"></i>
-                            <h6 class="text-muted mb-0">Aún no hay publicaciones</h6>
-                        </div>
-                    </div>
-                @endforelse
-            </div>
-
-            <div id="feed-loader" class="text-center py-4" style="display: none;">
-                <div class="spinner-border text-primary" role="status"></div>
-            </div>
-
-            <div id="feed-sentinel"></div>
-
+<div class="container-fluid px-3 px-lg-4 py-4 publicaciones-feed-wrap">
+    
+    <div class="row mb-3">
+        <div class="col-12">
+            <h5 class="fw-bold mb-0"><i class="fa-solid fa-newspaper text-primary me-2"></i>Publicaciones</h5>
         </div>
     </div>
+
+    @if($hayPublicaciones)
+        <div class="row g-3 g-lg-4 publicaciones-grid">
+            <div class="col-12 col-lg-8 order-1 feed-col feed-centro" id="feed-centro">
+                @foreach($porPosicion->get('centro', collect()) as $publicacion)
+                    @include('user.partials.publicacion_card', ['publicacion' => $publicacion])
+                @endforeach
+            </div>
+            <div class="col-12 col-lg-4 order-2 feed-col feed-derecha" id="feed-derecha">
+                @foreach($porPosicion->get('derecha', collect()) as $publicacion)
+                    @include('user.partials.publicacion_card', ['publicacion' => $publicacion])
+                @endforeach
+            </div>
+        </div>
+    @else
+        <div class="row">
+            <div class="col-12">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body text-center py-5">
+                        <i class="fa-solid fa-newspaper text-muted mb-3" style="font-size: 3rem; opacity: 0.3;"></i>
+                        <h6 class="text-muted mb-0">Aún no hay publicaciones</h6>
+                    </div>
+                </div>
+            </div>
+        </div>
+    @endif
+
+    <div id="feed-loader" class="text-center py-4" style="display: none;">
+        <div class="spinner-border text-primary" role="status"></div>
+    </div>
+    <div id="feed-sentinel"></div>
 </div>
 
 <style>
+    .publicaciones-feed-wrap { background: #f0f2f5; }
+    .publicaciones-grid { align-items: flex-start; }
+    .feed-col { min-width: 0; }
+    .feed-col .publicacion-card { border-radius: 0; transition: transform .15s ease, box-shadow .15s ease; }
+    .feed-col .publicacion-card:hover { transform: translateY(-2px); box-shadow: 0 .5rem 1rem rgba(0,0,0,.08) !important; }
+    .feed-centro .publicacion-card .card-body { padding: 1.5rem; }
+    .feed-derecha .publicacion-card .card-body { padding: 1rem; }
+    .feed-centro .publicacion-titulo { font-size: 1.35rem; }
+    .feed-derecha .publicacion-titulo { font-size: 1.05rem; }
+    .feed-derecha .publicacion-cuerpo { font-size: .9rem; }
     .publicacion-cuerpo img { max-width: 100%; height: auto; border-radius: 12px; }
     .publicacion-cuerpo p { margin-bottom: 0.75rem; }
     .publicacion-cuerpo h1, .publicacion-cuerpo h2, .publicacion-cuerpo h3 { margin-top: 1rem; margin-bottom: 0.5rem; }
+    .publicacion-cuerpo ul { list-style: disc; padding-left: 1.5rem; }
+    .publicacion-cuerpo ol { list-style: decimal; padding-left: 1.5rem; }
+    .publicacion-cuerpo li { margin-bottom: 0.25rem; }
+    .publicacion-cuerpo blockquote { border-left: 4px solid #dee2e6; padding-left: 1rem; color: #6c757d; }
+    .publicacion-cuerpo pre { background: #f8f9fa; padding: 1rem; border-radius: 8px; overflow-x: auto; }
+    .publicacion-embed { position: relative; width: 100%; padding-bottom: 56.25%; height: 0; overflow: hidden; border-radius: 12px; background: #000; }
+    .publicacion-embed iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; }
+    .publicacion-media { width: 100%; object-fit: cover; }
+    .publicacion-media-img { max-height: 420px; }
+    .publicacion-media-video { max-height: 420px; object-fit: contain; background: #000; }
+    .feed-derecha .publicacion-media-img { max-height: 240px; }
+    .feed-derecha .publicacion-media-video { max-height: 240px; }
+    .feed-centro .publicacion-media-img { max-height: 520px; }
+    .feed-centro .publicacion-media-video { max-height: 520px; }
+    .publicacion-reacciones .reaccion-btn {
+        border: 0;
+        background: transparent;
+        box-shadow: none;
+        color: #6c757d;
+        padding: .125rem .25rem;
+    }
+    .publicacion-reacciones .reaccion-btn:hover,
+    .publicacion-reacciones .reaccion-btn:focus,
+    .publicacion-reacciones .reaccion-btn:focus-visible,
+    .publicacion-reacciones .reaccion-btn:active {
+        border: 0;
+        background: transparent;
+        box-shadow: none;
+        outline: 0;
+    }
+    .publicacion-reacciones .reaccion-btn[data-tipo="like"].active { color: #0d6efd; }
+    .publicacion-reacciones .reaccion-btn[data-tipo="dislike"].active { color: #dc3545; }
+    .publicacion-reacciones summary { cursor: pointer; }
 </style>
 
 
@@ -217,45 +277,141 @@
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         const sentinel = document.getElementById('feed-sentinel');
-        const feed = document.getElementById('feed-publicaciones');
         const loader = document.getElementById('feed-loader');
+        const columns = {
+            centro: document.getElementById('feed-centro'),
+            derecha: document.getElementById('feed-derecha'),
+        };
         let page = 2;
         let loading = false;
-        let hasMore = @json($publicaciones->hasMorePages());
+        let hasMore = @json(isset($publicaciones) && $publicaciones ? $publicaciones->hasMorePages() : false);
 
-        if (!hasMore || !sentinel) {
-            return;
+        function actualizarBloqueNombres(contenedor, tipo, nombres) {
+            const bloque = contenedor.querySelector(`.reaccion-nombres[data-tipo="${tipo}"]`);
+            const resumen = bloque ? bloque.querySelector('.reaccion-resumen') : null;
+            if (bloque) {
+                if (!Array.isArray(nombres) || nombres.length === 0) {
+                    bloque.classList.add('d-none');
+                    if (resumen) resumen.textContent = '';
+                } else {
+                    bloque.classList.remove('d-none');
+                    if (resumen) {
+                        const primeros = nombres.slice(0, 3).join(', ');
+                        const mas = nombres.length > 3 ? ` y ${nombres.length - 3} más` : '';
+                        resumen.textContent = primeros + mas;
+                    }
+                }
+            }
+            const lista = contenedor.querySelector(`.reaccion-lista[data-tipo="${tipo}"]`);
+            if (lista) {
+                lista.innerHTML = '';
+                if (Array.isArray(nombres)) {
+                    nombres.forEach(function (nombre) {
+                        const li = document.createElement('li');
+                        li.textContent = nombre;
+                        lista.appendChild(li);
+                    });
+                }
+            }
         }
 
-        const observer = new IntersectionObserver(function(entries) {
-            if (entries[0].isIntersecting && !loading && hasMore) {
-                loading = true;
-                loader.style.display = 'block';
+        document.addEventListener('click', function (event) {
+            const boton = event.target.closest('.reaccion-btn');
+            if (!boton) return;
+            event.preventDefault();
+            const contenedor = boton.closest('.publicacion-reacciones');
+            if (!contenedor || boton.disabled) return;
+            const url = contenedor.dataset.url;
+            const tipo = boton.dataset.tipo;
+            if (!url || !tipo) return;
+            const botones = contenedor.querySelectorAll('.reaccion-btn');
+            botones.forEach(function (b) { b.disabled = true; });
 
-                fetch("{{ route('perfil.usuario.publicaciones.feed') }}?page=" + page, {
-                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
-                })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.html) {
-                        feed.insertAdjacentHTML('beforeend', data.html);
+            fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                credentials: 'same-origin',
+                body: JSON.stringify({ tipo: tipo })
+            })
+            .then(function (response) {
+                return response.json().catch(function () { return {}; }).then(function (data) {
+                    if (!response.ok) {
+                        throw new Error(data.message || 'No se pudo registrar la reacción.');
                     }
-                    if (data.next_page) {
-                        page = data.next_page + 1;
-                        hasMore = true;
-                    } else {
-                        hasMore = false;
-                        observer.disconnect();
-                    }
-                })
-                .finally(() => {
-                    loading = false;
-                    loader.style.display = 'none';
+                    return data;
                 });
-            }
-        }, { rootMargin: '250px' });
+            })
+            .then(function (data) {
+                const likeCount = contenedor.querySelector('[data-count="like"]');
+                const dislikeCount = contenedor.querySelector('[data-count="dislike"]');
+                if (likeCount) likeCount.textContent = data.likes || 0;
+                if (dislikeCount) dislikeCount.textContent = data.dislikes || 0;
+                botones.forEach(function (b) {
+                    const activo = data.reaccion === b.dataset.tipo;
+                    b.classList.toggle('active', activo);
+                    b.setAttribute('aria-pressed', activo ? 'true' : 'false');
+                });
+                const likesNames = Array.isArray(data.likes_names) ? data.likes_names : [];
+                const dislikesNames = Array.isArray(data.dislikes_names) ? data.dislikes_names : [];
+                actualizarBloqueNombres(contenedor, 'like', likesNames);
+                actualizarBloqueNombres(contenedor, 'dislike', dislikesNames);
+                const detalles = contenedor.querySelector('[data-reaccion-detalle]');
+                const total = (data.likes || 0) + (data.dislikes || 0);
+                if (detalles) {
+                    detalles.classList.toggle('d-none', total === 0);
+                    const summary = detalles.querySelector('summary');
+                    if (summary) summary.textContent = 'Ver todos los nombres (' + total + ')';
+                }
+            })
+            .catch(function (error) {
+                if (window.toastr) {
+                    toastr.error(error.message, 'Error');
+                }
+            })
+            .finally(function () {
+                botones.forEach(function (b) { b.disabled = false; });
+            });
+        });
 
-        observer.observe(sentinel);
+        if (hasMore && sentinel) {
+            const observer = new IntersectionObserver(function(entries) {
+                if (entries[0].isIntersecting && !loading && hasMore) {
+                    loading = true;
+                    if (loader) loader.style.display = 'block';
+
+                    fetch("{{ route('perfil.usuario.publicaciones.feed') }}?page=" + page, {
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                        credentials: 'same-origin'
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        ['centro', 'derecha'].forEach(function(pos) {
+                            if (data[pos] && columns[pos]) {
+                                columns[pos].insertAdjacentHTML('beforeend', data[pos]);
+                            }
+                        });
+                        if (data.next_page) {
+                            page = data.next_page;
+                            hasMore = true;
+                        } else {
+                            hasMore = false;
+                            observer.disconnect();
+                        }
+                    })
+                    .finally(() => {
+                        loading = false;
+                        if (loader) loader.style.display = 'none';
+                    });
+                }
+            }, { rootMargin: '250px' });
+
+            observer.observe(sentinel);
+        }
     });
 </script>
 

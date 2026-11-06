@@ -43,6 +43,7 @@
             'Control de Plagas' => 'fa-bug',
             'Fletes' => 'fa-truck',
             'Calibración' => 'fa-wrench',
+            'Mantenimiento a Equipos' => 'fa-cogs',
             'Mantenimiento de Equipos' => 'fa-cogs',
             'Servicio de Mantenimiento' => 'fa-tools',
             'Capacitación' => 'fa-chalkboard-teacher',
@@ -54,6 +55,7 @@
         }
         return 'fa-file-lines';
     };
+    $pendientesPorFormatoMap = isset($pendientesPorFormato) ? $pendientesPorFormato : collect();
 @endphp
 
 <style>
@@ -105,11 +107,60 @@
                 </div>
             </div>
 
+            @if (!$pendientes->isEmpty())
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white border-bottom py-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
+                        <h6 class="mb-0 fw-bold">
+                            <i class="fa-solid fa-hourglass-half text-warning me-2"></i>
+                            Folios pendientes de tu área
+                        </h6>
+                        <span class="badge bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25">{{ $pendientes->count() }} {{ $pendientes->count() == 1 ? 'folio' : 'folios' }}</span>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light border-bottom">
+                                <tr>
+                                    <th class="ps-4"><small class="text-muted fw-semibold text-uppercase">Folio</small></th>
+                                    <th><small class="text-muted fw-semibold text-uppercase">Formato</small></th>
+                                    <th><small class="text-muted fw-semibold text-uppercase">Proveedor</small></th>
+                                    <th><small class="text-muted fw-semibold text-uppercase">Fecha</small></th>
+                                    <th><small class="text-muted fw-semibold text-uppercase">Progreso</small></th>
+                                    <th class="text-center pe-4"><small class="text-muted fw-semibold text-uppercase">Acción</small></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($pendientes as $p)
+                                    @php
+                                        $fmt = $p->formato;
+                                        $areas = $fmt ? $fmt->criterios->pluck('departamento')->filter()->unique('id') : collect();
+                                        $areasTot = $areas->count();
+                                        $completadas = $p->aportes->pluck('id_departamento')->unique();
+                                        $compCount = $areasTot > 0 ? $completadas->intersect($areas->pluck('id'))->count() : $completadas->count();
+                                    @endphp
+                                    <tr class="border-bottom">
+                                        <td class="ps-4"><span class="badge bg-primary bg-opacity-10 text-primary fw-semibold">Folio #{{ $p->folioCodigo() }}</span></td>
+                                        <td><small class="fw-semibold">{{ $fmt->nombre ?? '—' }}</small><small class="d-block text-muted">{{ $fmt->codigo ?? '' }} {{ $fmt->version ? '· Ver. ' . $fmt->version : '' }}</small></td>
+                                        <td><small>{{ $p->proveedor_nombre }}</small></td>
+                                        <td><small class="text-muted">{{ $p->fecha_evaluacion ? $p->fecha_evaluacion->format('d/m/Y') : '—' }}</small></td>
+                                        <td><small class="text-muted">{{ $compCount }} / {{ $areasTot }} áreas completadas</small></td>
+                                        <td class="text-center pe-4">
+                                            <a href="{{ route('reevaluaciones.area.llenar', [$p->id_formato, $p->id]) }}" class="btn btn-sm btn-primary">
+                                                <i class="fa-solid fa-pen me-1"></i>Completar folio #{{ $p->folioCodigo() }}
+                                            </a>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            @endif
+
             <div class="menu-card">
                 <div class="text-center mb-4">
                     <img src="{{ asset('img/pabsa.png') }}" alt="PABSA" height="60">
                     <h1 class="mt-2">Formatos de Reevaluación</h1>
-                    <p class="text-muted small mb-0">Seleccione el formato a evaluar</p>
+                    <p class="text-muted small mb-0">Inicia un nuevo folio multi-área o continua un folio pendiente</p>
                 </div>
 
                 @if ($asignaciones->isEmpty() && $formatosArea->isEmpty())
@@ -119,6 +170,9 @@
                         <p class="text-muted mb-0 small">Solicita a un administrador que te asigne formatos de reevaluación.</p>
                     </div>
                 @else
+                    <div class="mb-3">
+                        <div class="small fw-bold text-uppercase text-muted mb-2">Formatos asignados</div>
+                    </div>
                     <div class="list-group list-group-flush">
                         @foreach ($asignaciones as $asignacion)
                             @php
@@ -133,11 +187,22 @@
                                             {{ $formato->codigo }} · Ver. {{ $formato->version }} · {{ $formato->vigencia }} · {{ $formato->criterios->count() }} criterios
                                         </small>
                                     </span>
+                                    <span class="badge bg-secondary bg-opacity-10 text-secondary me-2">Individual</span>
                                     <i class="fa-solid fa-chevron-right fa-fw text-muted"></i>
                                 </a>
                             </div>
                         @endforeach
+                    </div>
+
+                    <div class="mb-3 mt-4">
+                        <div class="small fw-bold text-uppercase text-muted mb-2">Formatos multi-área (iniciar nuevo folio)</div>
+                    </div>
+                    <div class="list-group list-group-flush">
                         @foreach ($formatosArea as $formato)
+                            @php
+                                $pendFmt = $pendientesPorFormatoMap->get($formato->id);
+                                $pendFmtCount = $pendFmt ? $pendFmt->count() : 0;
+                            @endphp
                             <div class="list-group-item">
                                 <a href="{{ route('reevaluaciones.area.nueva', $formato->id) }}">
                                     <i class="fas {{ $obtenerIcono($formato->nombre) }} fa-fw"></i>
@@ -147,7 +212,11 @@
                                             {{ $formato->codigo }} · Ver. {{ $formato->version }} · {{ $formato->vigencia }} · {{ $formato->criterios->count() }} criterios
                                         </small>
                                     </span>
+                                    @if ($pendFmtCount > 0)
+                                        <span class="badge bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25 me-2">{{ $pendFmtCount }} folios pendientes</span>
+                                    @endif
                                     <span class="badge bg-primary bg-opacity-10 text-primary me-2">Multi-área</span>
+                                    <span class="btn btn-sm btn-outline-primary me-2"><i class="fa-solid fa-plus me-1"></i>Nuevo folio</span>
                                     <i class="fa-solid fa-chevron-right fa-fw text-muted"></i>
                                 </a>
                             </div>
@@ -155,43 +224,6 @@
                     </div>
                 @endif
             </div>
-
-            @if (!$pendientes->isEmpty())
-                <div class="card border-0 shadow-sm mt-2">
-                    <div class="card-header bg-white border-bottom py-3">
-                        <h6 class="mb-0 fw-bold">
-                            <i class="fa-solid fa-hourglass-half text-warning me-2"></i>
-                            Evaluaciones pendientes de tu área
-                        </h6>
-                    </div>
-                    <div class="table-responsive">
-                        <table class="table table-hover align-middle mb-0">
-                            <thead class="table-light border-bottom">
-                                <tr>
-                                    <th class="ps-4"><small class="text-muted fw-semibold text-uppercase">Folio</small></th>
-                                    <th><small class="text-muted fw-semibold text-uppercase">Proveedor</small></th>
-                                    <th><small class="text-muted fw-semibold text-uppercase">Formato</small></th>
-                                    <th class="text-center pe-4"><small class="text-muted fw-semibold text-uppercase">Acción</small></th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach ($pendientes as $p)
-                                    <tr class="border-bottom">
-                                        <td class="ps-4"><small class="fw-semibold">#{{ $p->id }}</small></td>
-                                        <td><small>{{ $p->proveedor_nombre }}</small></td>
-                                        <td><small>{{ $p->formato->nombre ?? '—' }}</small></td>
-                                        <td class="text-center pe-4">
-                                            <a href="{{ route('reevaluaciones.area.llenar', [$p->id_formato, $p->id]) }}" class="btn btn-sm btn-primary">
-                                                <i class="fa-solid fa-pen me-1"></i>Completar mi parte
-                                            </a>
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            @endif
             </div>
 
         </div>

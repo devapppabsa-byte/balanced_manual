@@ -23,29 +23,38 @@ class PublicacionArchivo extends Model
 
     public function esImagen()
     {
-        if (!$this->mime) {
-            $ext = strtolower(pathinfo($this->nombre_archivo, PATHINFO_EXTENSION));
-            return in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg']);
+        if ($this->mime) {
+            return str_starts_with($this->mime, 'image/');
         }
-        return str_starts_with($this->mime, 'image/');
+        $ext = strtolower(pathinfo($this->nombre_archivo, PATHINFO_EXTENSION));
+        return in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp']);
     }
 
     public function esVideo()
     {
-        if (!$this->mime) {
-            $ext = strtolower(pathinfo($this->nombre_archivo, PATHINFO_EXTENSION));
-            return in_array($ext, ['mp4', 'webm', 'ogg', 'mov', 'avi', 'mkv']);
+        if ($this->mime) {
+            return str_starts_with($this->mime, 'video/');
         }
-        return str_starts_with($this->mime, 'video/');
+        $ext = strtolower(pathinfo($this->nombre_archivo, PATHINFO_EXTENSION));
+        return in_array($ext, ['mp4', 'webm', 'ogg']);
     }
 
     public function esAudio()
     {
-        if (!$this->mime) {
-            $ext = strtolower(pathinfo($this->nombre_archivo, PATHINFO_EXTENSION));
-            return in_array($ext, ['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac']);
+        if ($this->mime) {
+            return str_starts_with($this->mime, 'audio/');
         }
-        return str_starts_with($this->mime, 'audio/');
+        $ext = strtolower(pathinfo($this->nombre_archivo, PATHINFO_EXTENSION));
+        return in_array($ext, ['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac']);
+    }
+
+    public function esPdf()
+    {
+        if ($this->mime) {
+            return str_starts_with($this->mime, 'application/pdf');
+        }
+        $ext = strtolower(pathinfo($this->nombre_archivo, PATHINFO_EXTENSION));
+        return $ext === 'pdf';
     }
 
     public function tamanoLegible()

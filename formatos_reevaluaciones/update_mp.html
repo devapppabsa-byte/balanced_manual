@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Evaluación de Proveedores - Grupo Pabsa</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        pabsa: {
+                            50: '#f0f7ff',
+                            100: '#e0effe',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            800: '#075985',
+                            900: '#0c4a6e',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom styles for print layout optimization */
+        @media print {
+            body {
+                background: white !important;
+                color: black !important;
+                padding: 0 !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-container {
+                box-shadow: none !important;
+                border: 1px solid #cbd5e1 !important;
+                max-width: 100% !important;
+                width: 100% !important;
+                padding: 1.5rem !important;
+                margin: 0 !important;
+            }
+            input, textarea, select {
+                border: none !important;
+                border-bottom: 1px solid #94a3b8 !important;
+                background: transparent !important;
+                padding-left: 0 !important;
+            }
+            /* Force exact color rendering for print */
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+        }
+
+        /* Styling radio buttons & checkboxes */
+        .custom-option:hover {
+            background-color: #f8fafc;
+        }
+        .custom-option.selected {
+            background-color: #f0f9ff;
+            border-color: #0284c7;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 font-sans text-slate-800 min-h-screen py-6 px-3 sm:px-6">
+
+    <!-- Action Toolbar (No Print) -->
+    <div class="max-w-5xl mx-auto mb-4 flex flex-wrap justify-between items-center gap-3 no-print">
+        <div class="flex items-center space-x-2">
+            <span class="inline-block w-3 h-3 rounded-full bg-emerald-500"></span>
+            <span class="text-xs font-medium text-slate-600">Sistema Interactivo de Evaluación de Recepción</span>
+        </div>
+        <div class="flex items-center gap-2">
+            <button onclick="resetForm()" class="px-3 py-2 text-sm font-medium text-slate-600 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition shadow-sm flex items-center gap-2">
+                <i class="fa-solid fa-rotate-left"></i> Limpiar
+            </button>
+            <button onclick="window.print()" class="px-4 py-2 text-sm font-medium text-white bg-pabsa-700 hover:bg-pabsa-800 rounded-lg transition shadow-md flex items-center gap-2">
+                <i class="fa-solid fa-print"></i> Imprimir / Exportar PDF
+            </button>
+        </div>
+    </div>
+
+    <!-- Main Container Document -->
+    <div class="print-container max-w-5xl mx-auto bg-white rounded-xl shadow-lg border border-slate-200 p-6 sm:p-8 transition-all">
+        
+        <!-- Header Document Layout -->
+        <header class="border-b-2 border-slate-800 pb-4 mb-6">
+            <div class="flex flex-col md:flex-row justify-between items-center gap-4">
+                <div class="flex items-center gap-4 w-full md:w-auto">
+                    <!-- Logo Placeholder / Header Title -->
+                    <div class="bg-pabsa-900 text-white font-black text-2xl px-4 py-2 rounded tracking-wider flex items-center gap-2">
+                        <i class="fa-solid fa-industry text-pabsa-600"></i> PABSA
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold text-slate-900 uppercase tracking-tight">EVALUACIÓN DE PROVEEDORES</h1>
+                        <p class="text-xs text-slate-500 font-medium">Control de Calidad, Compras y Logística de Entrada</p>
+                    </div>
+                </div>
+                <div class="text-right text-xs text-slate-500 border-l-0 md:border-l border-slate-200 md:pl-4 w-full md:w-auto flex md:flex-col justify-between">
+                    <div><strong>Código:</strong> FOR-CC-03</div>
+                    <div><strong>Versión:</strong> 02</div>
+                    <div><strong>Fecha:</strong> <span id="current-date-stamp"></span></div>
+                </div>
+            </div>
+        </header>
+
+        <!-- General Data Section -->
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6 bg-slate-50 p-4 rounded-lg border border-slate-200">
+            <div>
+                <label for="proveedor" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                    <i class="fa-solid fa-truck text-slate-500 mr-1"></i> Proveedor:
+                </label>
+                <input type="text" id="proveedor" placeholder="Nombre o Razón Social" class="w-full bg-white border border-slate-300 rounded px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-pabsa-600">
+            </div>
+            <div>
+                <label for="fecha" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                    <i class="fa-solid fa-calendar text-slate-500 mr-1"></i> Fecha:
+                </label>
+                <input type="date" id="fecha" class="w-full bg-white border border-slate-300 rounded px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-pabsa-600">
+            </div>
+            <div>
+                <label for="producto" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                    <i class="fa-solid fa-box text-slate-500 mr-1"></i> Producto:
+                </label>
+                <input type="text" id="producto" placeholder="Materia prima / Insumo" class="w-full bg-white border border-slate-300 rounded px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-pabsa-600">
+            </div>
+        </section>
+
+        <!-- Evaluation Main Table -->
+        <div class="overflow-x-auto mb-6">
+            <table class="w-full border-collapse border border-slate-300 text-sm">
+                <thead>
+                    <tr class="bg-slate-800 text-white uppercase text-xs font-semibold tracking-wider">
+                        <th class="border border-slate-300 p-2.5 text-left w-28">Evaluador</th>
+                        <th class="border border-slate-300 p-2.5 text-left w-44">Nombre y Firma</th>
+                        <th class="border border-slate-300 p-2.5 text-left w-52">Criterios</th>
+                        <th class="border border-slate-300 p-2.5 text-left">Concepto a Verificar</th>
+                        <th class="border border-slate-300 p-2.5 text-center w-20">Puntos</th>
+                        <th class="border border-slate-300 p-2.5 text-center w-28">Porcentaje Total</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                    
+                    <!-- 1. CONTROL DE CALIDAD (40%) -->
+                    <tr class="hover:bg-slate-50/50">
+                        <td rowspan="3" class="border border-slate-300 p-3 font-semibold text-slate-800 bg-slate-50 align-top">
+                            <i class="fa-solid fa-microscope text-pabsa-700 mr-1"></i> Control de Calidad
+                        </td>
+                        <td rowspan="3" class="border border-slate-300 p-2 align-top bg-slate-50">
+                            <input type="text" placeholder="Nombre del evaluador" class="w-full bg-white border border-slate-300 rounded p-1.5 text-xs mb-2 focus:outline-none focus:ring-1 focus:ring-pabsa-600">
+                            <div class="h-16 border border-dashed border-slate-300 rounded bg-white flex items-center justify-center text-slate-400 text-xs italic">
+                                Firma
+                            </div>
+                        </td>
+                        <td rowspan="3" class="border border-slate-300 p-3 align-top font-medium text-slate-700 bg-slate-50">
+                            Cumplimiento a especificaciones de calidad <span class="block text-pabsa-700 font-bold">(40%)</span>
+                        </td>
+                        <!-- Concepto 1 -->
+                        <td class="border border-slate-300 p-2">
+                            <label class="flex items-center space-x-2 cursor-pointer p-1 rounded hover:bg-slate-100">
+                                <input type="radio" name="calidad" value="100" class="text-pabsa-600 focus:ring-pabsa-600 h-4 w-4" onchange="calculateScore()">
+                                <span class="text-slate-700">Cumple especificación</span>
+                            </label>
+                        </td>
+                        <td class="border border-slate-300 p-2 text-center font-semibold text-slate-600">100</td>
+                        <td rowspan="3" class="border border-slate-300 p-3 text-center align-middle bg-pabsa-50/50 font-bold text-lg text-pabsa-900" id="subtotal-calidad">
+                            0.0%
+                        </td>
+                    </tr>
+                    <tr class="hover:bg-slate-50/50">
+                        <!-- Concepto 2 -->
+                        <td class="border border-slate-300 p-2">
+                            <label class="flex items-center space-x-2 cursor-pointer p-1 rounded hover:bg-slate-100">
+                                <input type="radio" name="calidad" value="80" class="text-pabsa-600 focus:ring-pabsa-600 h-4 w-4" onchange="calculateScore()">
+                                <span class="text-slate-700">Cumple parcialmente</span>
+                            </label>
+                        </td>
+                        <td class="border border-slate-300 p-2 text-center font-semibold text-slate-600">80</td>
+                    </tr>
+                    <tr class="hover:bg-slate-50/50">
+                        <!-- Concepto 3 -->
+                        <td class="border border-slate-300 p-2">
+                            <label class="flex items-center space-x-2 cursor-pointer p-1 rounded hover:bg-slate-100">
+                                <input type="radio" name="calidad" value="0" class="text-pabsa-600 focus:ring-pabsa-600 h-4 w-4" onchange="calculateScore()">
+                                <span class="text-slate-700 font-medium text-rose-600">No cumple (rechazo)</span>
+                            </label>
+                        </td>
+                        <td class="border border-slate-300 p-2 text-center font-semibold text-slate-600">0</td>
+                    </tr>
+
+                    <!-- 2. COMPRAS - PRECIO (25%) -->
+                    <tr class="hover:bg-slate-50/50 border-t-2 border-slate-300">
+                        <td rowspan="5" class="border border-slate-300 p-3 font-semibold text-slate-800 bg-slate-50 align-top">
+                            <i class="fa-solid fa-cart-shopping text-pabsa-700 mr-1"></i> Compras
+                        </td>
+                        <td rowspan="5" class="border border-slate-300 p-2 align-top bg-slate-50">
+                            <input type="text" placeholder="Nombre del evaluador" class="w-full bg-white border border-slate-300 rounded p-1.5 text-xs mb-2 focus:outline-none focus:ring-1 focus:ring-pabsa-600">
+                            <div class="h-28 border border-dashed border-slate-300 rounded bg-white flex items-center justify-center text-slate-400 text-xs italic">
+                                Firma
+                            </div>
+                        </td>
+                        <td rowspan="2" class="border border-slate-300 p-3 align-top font-medium text-slate-700 bg-slate-50">
+                            Precio pactado contra la factura <span class="block text-pabsa-700 font-bold">(25%)</span>
+                        </td>
+                        <td class="border border-slate-300 p-2">
+                            <label class="flex items-center space-x-2 cursor-pointer p-1 rounded hover:bg-slate-100">
+                                <input type="radio" name="compras_precio" value="100" class="text-pabsa-600 focus:ring-pabsa-600 h-4 w-4" onchange="calculateScore()">
+                                <span class="text-slate-700">Cumple</span>
+                            </label>
+                        </td>
+                        <td class="border border-slate-300 p-2 text-center font-semibold text-slate-600">100</td>
+                        <td rowspan="2" class="border border-slate-300 p-3 text-center align-middle bg-pabsa-50/50 font-bold text-lg text-pabsa-900" id="subtotal-compras-precio">
+                            0.0%
+                        </td>
+                    </tr>
+                    <tr class="hover:bg-slate-50/50">
+                        <td class="border border-slate-300 p-2">
+                            <label class="flex items-center space-x-2 cursor-pointer p-1 rounded hover:bg-slate-100">
+                                <input type="radio" name="compras_precio" value="0" class="text-pabsa-600 focus:ring-pabsa-600 h-4 w-4" onchange="calculateScore()">
+                                <span class="text-slate-700 text-rose-600 font-medium">No cumple</span>
+                            </label>
+                        </td>
+                        <td class="border border-slate-300 p-2 text-center font-semibold text-slate-600">0</td>
+                    </tr>
+
+                    <!-- 2. COMPRAS - TIEMPO (25%) -->
+                    <tr class="hover:bg-slate-50/50 border-t border-slate-200">
+                        <td rowspan="3" class="border border-slate-300 p-3 align-top font-medium text-slate-700 bg-slate-50">
+                            Cumplimiento a tiempo pactado <span class="block text-pabsa-700 font-bold">(25%)</span>
+                        </td>
+                        <td class="border border-slate-300 p-2">
+                            <label class="flex items-center space-x-2 cursor-pointer p-1 rounded hover:bg-slate-100">
+                                <input type="radio" name="compras_tiempo" value="100" class="text-pabsa-600 focus:ring-pabsa-600 h-4 w-4" onchange="calculateScore()">
+                                <span class="text-slate-700">Cumple en el día comprometido</span>
+                            </label>
+                        </td>
+                        <td class="border border-slate-300 p-2 text-center font-semibold text-slate-600">100</td>
+                        <td rowspan="3" class="border border-slate-300 p-3 text-center align-middle bg-pabsa-50/50 font-bold text-lg text-pabsa-900" id="subtotal-compras-tiempo">
+                            0.0%
+                        </td>
+                    </tr>
+                    <tr class="hover:bg-slate-50/50">
+                        <td class="border border-slate-300 p-2">
+                            <label class="flex items-center space-x-2 cursor-pointer p-1 rounded hover:bg-slate-100">
+                                <input type="radio" name="compras_tiempo" value="80" class="text-pabsa-600 focus:ring-pabsa-600 h-4 w-4" onchange="calculateScore()">
+                                <span class="text-slate-700">Desfase no mayor a dos días</span>
+                            </label>
+                        </td>
+                        <td class="border border-slate-300 p-2 text-center font-semibold text-slate-600">80</td>
+                    </tr>
+                    <tr class="hover:bg-slate-50/50">
+                        <td class="border border-slate-300 p-2">
+                            <label class="flex items-center space-x-2 cursor-pointer p-1 rounded hover:bg-slate-100">
+                                <input type="radio" name="compras_tiempo" value="60" class="text-pabsa-600 focus:ring-pabsa-600 h-4 w-4" onchange="calculateScore()">
+                                <span class="text-slate-700">Desfase mayor a dos días</span>
+                            </label>
+                        </td>
+                        <td class="border border-slate-300 p-2 text-center font-semibold text-slate-600">60</td>
+                    </tr>
+
+                    <!-- 3. BÁSCULA - DOCUMENTACIÓN (10%) -->
+                    <tr class="hover:bg-slate-50/50 border-t-2 border-slate-300">
+                        <td rowspan="3" class="border border-slate-300 p-3 font-semibold text-slate-800 bg-slate-50 align-top">
+                            <i class="fa-solid fa-scale-balanced text-pabsa-700 mr-1"></i> Báscula
+                        </td>
+                        <td rowspan="3" class="border border-slate-300 p-2 align-top bg-slate-50">
+                            <input type="text" placeholder="Nombre del evaluador" class="w-full bg-white border border-slate-300 rounded p-1.5 text-xs mb-2 focus:outline-none focus:ring-1 focus:ring-pabsa-600">
+                            <div class="h-20 border border-dashed border-slate-300 rounded bg-white flex items-center justify-center text-slate-400 text-xs italic">
+                                Firma
+                            </div>
+                        </td>
+                        <td rowspan="3" class="border border-slate-300 p-3 align-top font-medium text-slate-700 bg-slate-50">
+                            Entrega correcta de la documentación <span class="block text-pabsa-700 font-bold">(10%)</span>
+                            <span class="block text-[11px] text-slate-500 font-normal mt-1">*Selección múltiple según corresponda (Suma max 100 pts)</span>
+                        </td>
+                        <td class="border border-slate-300 p-2">
+                            <label class="flex items-center space-x-2 cursor-pointer p-1 rounded hover:bg-slate-100">
+                                <input type="checkbox" id="doc_factura" value="40" class="rounded text-pabsa-600 focus:ring-pabsa-600 h-4 w-4" onchange="calculateScore()">
+                                <span class="text-slate-700">Factura del producto / Remisión</span>
+                            </label>
+                        </td>
+                        <td class="border border-slate-300 p-2 text-center font-semibold text-slate-600">40</td>
+                        <td rowspan="3" class="border border-slate-300 p-3 text-center align-middle bg-pabsa-50/50 font-bold text-lg text-pabsa-900" id="subtotal-bascula">
+                            0.0%
+                        </td>
+                    </tr>
+                    <tr class="hover:bg-slate-50/50">
+                        <td class="border border-slate-300 p-2">
+                            <label class="flex items-center space-x-2 cursor-pointer p-1 rounded hover:bg-slate-100">
+                                <input type="checkbox" id="doc_calidad" value="40" class="rounded text-pabsa-600 focus:ring-pabsa-600 h-4 w-4" onchange="calculateScore()">
+                                <span class="text-slate-700">Certificado de calidad</span>
+                            </label>
+                        </td>
+                        <td class="border border-slate-300 p-2 text-center font-semibold text-slate-600">40</td>
+                    </tr>
+                    <tr class="hover:bg-slate-50/50">
+                        <td class="border border-slate-300 p-2">
+                            <label class="flex items-center space-x-2 cursor-pointer p-1 rounded hover:bg-slate-100">
+                                <input type="checkbox" id="doc_fumigacion" value="20" class="rounded text-pabsa-600 focus:ring-pabsa-600 h-4 w-4" onchange="calculateScore()">
+                                <span class="text-slate-700">Certificado de fumigación de la unidad</span>
+                            </label>
+                        </td>
+                        <td class="border border-slate-300 p-2 text-center font-semibold text-slate-600">20</td>
+                    </tr>
+
+                </tbody>
+
+                <!-- TOTAL ROW -->
+                <tfoot>
+                    <tr class="bg-slate-800 text-white font-bold text-base">
+                        <td colspan="5" class="border border-slate-400 p-3 text-right uppercase tracking-wider">
+                            Calificación Total
+                        </td>
+                        <td class="border border-slate-400 p-3 text-center text-xl bg-slate-900 text-yellow-400" id="total-score">
+                            0 pts
+                        </td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+
+        <!-- Dictamen & Status Display -->
+        <div class="mb-6 border border-slate-200 rounded-lg overflow-hidden bg-slate-50 p-4">
+            <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">Dictamen y Escala de Calificación</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                
+                <!-- Aprobado -->
+                <div id="status-aprobado" class="border-2 border-slate-200 rounded-lg p-3 text-center transition-all opacity-50 bg-white">
+                    <div class="flex items-center justify-center gap-2 mb-1">
+                        <i class="fa-solid fa-circle-check text-emerald-600 text-lg"></i>
+                        <span class="font-bold text-emerald-800 uppercase">Aprobado</span>
+                    </div>
+                    <p class="text-xs text-slate-600 font-medium">Igual o Mayor a 80 puntos</p>
+                </div>
+
+                <!-- Condicionado -->
+                <div id="status-condicionado" class="border-2 border-slate-200 rounded-lg p-3 text-center transition-all opacity-50 bg-white">
+                    <div class="flex items-center justify-center gap-2 mb-1">
+                        <i class="fa-solid fa-triangle-exclamation text-amber-500 text-lg"></i>
+                        <span class="font-bold text-amber-800 uppercase">Condicionado</span>
+                    </div>
+                    <p class="text-xs text-slate-600 font-medium">De 60 a 79 puntos</p>
+                </div>
+
+                <!-- No Aprobado -->
+                <div id="status-no-aprobado" class="border-2 border-slate-200 rounded-lg p-3 text-center transition-all opacity-50 bg-white">
+                    <div class="flex items-center justify-center gap-2 mb-1">
+                        <i class="fa-solid fa-circle-xmark text-rose-600 text-lg"></i>
+                        <span class="font-bold text-rose-800 uppercase">No Aprobado</span>
+                    </div>
+                    <p class="text-xs text-slate-600 font-medium">Menor a 60 puntos</p>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Observaciones -->
+        <div class="mb-6">
+            <label for="observaciones" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                <i class="fa-solid fa-comment-dots text-slate-500 mr-1"></i> Observaciones:
+            </label>
+            <textarea id="observaciones" rows="3" placeholder="Escriba hallazgos, comentarios o justificantes adicionales..." class="w-full bg-white border border-slate-300 rounded-lg p-3 text-sm focus:outline-none focus:ring-2 focus:ring-pabsa-600"></textarea>
+        </div>
+
+        <!-- Footer Signatures summary for PDF print -->
+        <footer class="pt-4 border-t border-slate-200 flex justify-between items-center text-xs text-slate-400">
+            <div>Documento Interno - Grupo Pabsa</div>
+            <div>Sistema Integrado de Gestión de Calidad</div>
+        </footer>
+
+    </div>
+
+    <!-- JavaScript Application Logic -->
+    <script>
+        // Set current date by default in form
+        document.addEventListener('DOMContentLoaded', () => {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('fecha').value = today;
+            
+            // Format current date display
+            const options = { year: 'numeric', month: '2-digit', day: '2-digit' };
+            document.getElementById('current-date-stamp').innerText = new Date().toLocaleDateString('es-MX', options);
+            
+            calculateScore();
+        });
+
+        /**
+         * Main calculation function
+         * Weights:
+         * - Control de Calidad: 40% (Max 100 pts -> 40% total)
+         * - Compras Precio: 25% (Max 100 pts -> 25% total)
+         * - Compras Tiempo: 25% (Max 100 pts -> 25% total)
+         * - Báscula Doc: 10% (Max 100 pts total across 3 checkboxes -> 10% total)
+         */
+        function calculateScore() {
+            // 1. Control de Calidad
+            const calidadRadio = document.querySelector('input[name="calidad"]:checked');
+            const calidadPts = calidadRadio ? parseFloat(calidadRadio.value) : 0;
+            const calidadPct = (calidadPts / 100) * 40;
+            document.getElementById('subtotal-calidad').innerText = calidadPct.toFixed(1) + '%';
+
+            // 2. Compras - Precio
+            const precioRadio = document.querySelector('input[name="compras_precio"]:checked');
+            const precioPts = precioRadio ? parseFloat(precioRadio.value) : 0;
+            const precioPct = (precioPts / 100) * 25;
+            document.getElementById('subtotal-compras-precio').innerText = precioPct.toFixed(1) + '%';
+
+            // 3. Compras - Tiempo
+            const tiempoRadio = document.querySelector('input[name="compras_tiempo"]:checked');
+            const tiempoPts = tiempoRadio ? parseFloat(tiempoRadio.value) : 0;
+            const tiempoPct = (tiempoPts / 100) * 25;
+            document.getElementById('subtotal-compras-tiempo').innerText = tiempoPct.toFixed(1) + '%';
+
+            // 4. Báscula - Documentos
+            let basculaPts = 0;
+            if (document.getElementById('doc_factura').checked) basculaPts += parseFloat(document.getElementById('doc_factura').value);
+            if (document.getElementById('doc_calidad').checked) basculaPts += parseFloat(document.getElementById('doc_calidad').value);
+            if (document.getElementById('doc_fumigacion').checked) basculaPts += parseFloat(document.getElementById('doc_fumigacion').value);
+            
+            const basculaPct = (basculaPts / 100) * 10;
+            document.getElementById('subtotal-bascula').innerText = basculaPct.toFixed(1) + '%';
+
+            // Sum Total Percentage Score
+            const totalScore = calidadPct + precioPct + tiempoPct + basculaPct;
+            
+            // Format total score rounding appropriately
+            const formattedTotal = Math.round(totalScore * 10) / 10;
+            document.getElementById('total-score').innerText = formattedTotal + ' pts / %';
+
+            // Update Status Cards
+            updateStatusDisplay(formattedTotal);
+        }
+
+        /**
+         * Dynamic Status Badge Highlight
+         */
+        function updateStatusDisplay(score) {
+            const cardAprobado = document.getElementById('status-aprobado');
+            const cardCondicionado = document.getElementById('status-condicionado');
+            const cardNoAprobado = document.getElementById('status-no-aprobado');
+
+            // Reset classes
+            [cardAprobado, cardCondicionado, cardNoAprobado].forEach(card => {
+                card.className = "border-2 border-slate-200 rounded-lg p-3 text-center transition-all opacity-40 bg-white shadow-none";
+            });
+
+            if (score >= 80) {
+                // Aprobado
+                cardAprobado.className = "border-2 border-emerald-500 rounded-lg p-3 text-center transition-all bg-emerald-50 text-emerald-900 shadow-md opacity-100 scale-105";
+            } else if (score >= 60 && score < 80) {
+                // Condicionado
+                cardCondicionado.className = "border-2 border-amber-500 rounded-lg p-3 text-center transition-all bg-amber-50 text-amber-900 shadow-md opacity-100 scale-105";
+            } else {
+                // No Aprobado (0 to 59.9 or initial)
+                cardNoAprobado.className = "border-2 border-rose-500 rounded-lg p-3 text-center transition-all bg-rose-50 text-rose-900 shadow-md opacity-100 scale-105";
+            }
+        }
+
+        /**
+         * Reset Form Logic
+         */
+        function resetForm() {
+            // Uncheck radios
+            const radios = document.querySelectorAll('input[type="radio"]');
+            radios.forEach(radio => radio.checked = false);
+
+            // Uncheck checkboxes
+            const checkboxes = document.querySelectorAll('input[type="checkbox"]');
+            checkboxes.forEach(cb => cb.checked = false);
+
+            // Clear inputs
+            document.getElementById('proveedor').value = '';
+            document.getElementById('producto').value = '';
+            document.getElementById('observaciones').value = '';
+
+            // Recalculate
+            calculateScore();
+        }
+    </script>
+</body>
+</html>
