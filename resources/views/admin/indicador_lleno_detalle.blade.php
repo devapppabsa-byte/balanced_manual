@@ -209,9 +209,8 @@
         $items->first()->id_movimiento
     )->first();
 
-    //ouse los dos en la meta maxima para no ir a mover en la base de datos. 
-    $meta_minima = $metas->meta_maxima ?? 0;
-    $meta_maxima = $metas->meta_maxima ?? 0;
+    $meta_maxima = (float) ($metas->meta_maxima ?? 0);
+    $meta_minima = (float) ($metas->meta_minima ?? 0);
 
     Carbon::setLocale('es');
     $fecha = Carbon::parse($items[0]->fecha_periodo);
@@ -242,7 +241,18 @@
 
                 @php
 
-                    if($indicador->tipo_indicador === "riesgo"){
+                    if($indicador->variacion === "on"){
+                        $limiteInferior = $meta_maxima - $meta_minima;
+                        $limiteSuperior = $meta_maxima + $meta_minima;
+                        if($item->informacion_campo >= $limiteInferior && $item->informacion_campo <= $limiteSuperior){
+                            $semaforizacion = 'text-success';
+                            $icono = '<i class="fa-solid fa-2x fa-circle-check text-success"></i>';
+                        } else {
+                            $semaforizacion = 'text-danger';
+                            $icono = '<i class="fa-solid fa-2x text-danger fa-triangle-exclamation"></i>';
+                        }
+                    }
+                    elseif($indicador->tipo_indicador === "riesgo"){
 
                         if($item->informacion_campo < $meta_maxima){
                             $semaforizacion = 'text-success';
@@ -253,48 +263,33 @@
                             $semaforizacion = 'text-danger';
                             $icono = '<i class="fa-solid fa-2x text-danger fa-triangle-exclamation"></i>';
                         }
-                    
+
 
                         //este es un comodin, si el indicador de menor es mejor es menor o igual a cero se va a cumplimiento muajajajajaja
                         if($item->informacion_campo <= 0){
                             $semaforizacion = 'text-success';
                             $icono = '<i class="fa-solid fa-2x text-success fa-check-circle"></i>';
-                        }                  
+                        }
 
-                    
+
                     }
+                    elseif($indicador->tipo_indicador === "normal"){
 
-
-                    if($indicador->tipo_indicador === "normal"){
-
-                        $porcentaje = ($item->informacion_campo / $meta_maxima) * 100; 
+                        $porcentaje = ($meta_maxima != 0) ? ($item->informacion_campo / $meta_maxima) * 100 : 0;
 
                         if($item->informacion_campo < $meta_maxima){
                             $semaforizacion = 'text-danger';
-                            $icono = '<i class="fa-solid fa-2x text-danger fa-triangle-exclamation"></i>';             
+                            $icono = '<i class="fa-solid fa-2x text-danger fa-triangle-exclamation"></i>';
                         }
 
-                        else{ 
+                        else{
                             $semaforizacion = 'text-success';
                             $icono = '<i class="fa-solid fa-2x fa-circle-check text-success"></i>';
                         }
-                    
+
                     }
 
-                            // if($indicador->variacion === "on"){
-                            //     if ($meta_minima == 0 && $meta_maxima == 0) {
-                            //         $cumple = true;
-                            //     } else {
-                            //         $min = $meta_maxima - $meta_minima;
-                            //         $max = $meta_maxima + $meta_minima;
-                            //         $cumple = $item->informacion_campo >= $min 
-                            //             && $item->informacion_campo <= $max;
-                            //     }
-                            // } else {
-                            //     $cumple = $item->informacion_campo >= $meta_minima; 
-                            // }
 
-                            
 
                         @endphp
 
@@ -334,13 +329,18 @@
                                                 <!-- METAS -->
                                                 <div class="col-12 d-flex justify-content-center flex-wrap gap-3">
 
-                                                    @if ($indicador->tipo_indicador == "riesgo")
+                                                    @if ($indicador->variacion === "on")
+                                                        <span class="badge bg-danger-subtle text-danger p-2">
+                                                            Variación: {{ $meta_minima }}
+                                                        </span>
+                                                        <span class="badge bg-success-subtle text-success p-2">
+                                                            Meta: {{ $meta_maxima }}
+                                                        </span>
+                                                    @elseif ($indicador->tipo_indicador == "riesgo")
                                                         <span class="badge bg-info-subtle text-info p-2">
                                                             Limite: {{ $meta_maxima }}
                                                         </span>
-                                                    @endif
-
-                                                    @if ($indicador->tipo_indicador == "normal")
+                                                    @else
                                                         <span class="badge bg-danger-subtle text-danger p-2">
                                                             Aceptable: {{ $meta_minima }}
                                                         </span>
@@ -386,13 +386,18 @@
                                                 <!-- METAS -->
                                                 <div class="col-12 d-flex justify-content-center flex-wrap gap-3">
 
-                                                    @if ($indicador->tipo_indicador == "riesgo")
+                                                    @if ($indicador->variacion === "on")
+                                                        <span class="badge bg-danger-subtle text-danger p-2">
+                                                            Variación: {{ $meta_minima }}
+                                                        </span>
+                                                        <span class="badge bg-success-subtle text-success p-2">
+                                                            Meta: {{ $meta_maxima }}
+                                                        </span>
+                                                    @elseif ($indicador->tipo_indicador == "riesgo")
                                                         <span class="badge bg-info-subtle text-info p-2">
                                                             Limite: {{ $meta_maxima }}
                                                         </span>
-                                                    @endif
-
-                                                    @if ($indicador->tipo_indicador == "normal")
+                                                    @else
                                                         <span class="badge bg-danger-subtle text-danger p-2">
                                                             Aceptable: {{ $meta_minima }}
                                                         </span>
@@ -432,13 +437,18 @@
                                                 <!-- METAS -->
                                                 <div class="col-12 d-flex justify-content-center flex-wrap gap-3">
 
-                                                    @if ($indicador->tipo_indicador == "riesgo")
+                                                    @if ($indicador->variacion === "on")
+                                                        <span class="badge bg-danger-subtle text-danger p-2">
+                                                            Variación: {{ $meta_minima }}
+                                                        </span>
+                                                        <span class="badge bg-success-subtle text-success p-2">
+                                                            Meta: {{ $meta_maxima }}
+                                                        </span>
+                                                    @elseif ($indicador->tipo_indicador == "riesgo")
                                                         <span class="badge bg-info-subtle text-info p-2">
                                                             Limite: {{ $meta_maxima }}
                                                         </span>
-                                                    @endif
-
-                                                    @if ($indicador->tipo_indicador == "normal")
+                                                    @else
                                                         <span class="badge bg-danger-subtle text-danger p-2">
                                                             Aceptable: {{ $meta_minima }}
                                                         </span>

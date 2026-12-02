@@ -149,7 +149,15 @@ $departamentos = Departamento::orderby("created_at", "ASC")->get();
 
         $deptos_estadisticas = json_decode(Configuracion::valor('estadisticas_reevaluacion_departamentos', '[]'), true) ?? [];
 
-        return view('admin.configuraciones_llenado', compact('bloqueo', 'activo_fecha_periodo', 'departamentos', 'deptos_manual', 'deptos_estadisticas'));
+        $deptos_agregar_usuarios = Configuracion::departamentosModulo(Configuracion::MODULO_AGREGAR_USUARIOS);
+
+        $deptos_reevaluaciones = Configuracion::departamentosModulo(Configuracion::MODULO_REEVALUACIONES, true);
+
+        $deptos_asignar_reevaluaciones = Configuracion::departamentosModulo(Configuracion::MODULO_ASIGNAR_REEVALUACIONES);
+
+        $particulas = Configuracion::particulasConfig();
+
+        return view('admin.configuraciones_llenado', compact('bloqueo', 'activo_fecha_periodo', 'departamentos', 'deptos_manual', 'deptos_estadisticas', 'deptos_agregar_usuarios', 'deptos_reevaluaciones', 'deptos_asignar_reevaluaciones', 'particulas'));
 
     }
 
@@ -213,13 +221,81 @@ $departamentos = Departamento::orderby("created_at", "ASC")->get();
             $departamentos_estadisticas = json_decode(Configuracion::valor('estadisticas_reevaluacion_departamentos', '[]'), true) ?? [];
         }
 
+        if ($request->input('form_modulos') === '1') {
+
+            $request->validate([
+                'departamentos_agregar_usuarios' => 'nullable|array',
+                'departamentos_agregar_usuarios.*' => 'exists:departamentos,id',
+                'departamentos_reevaluaciones' => 'nullable|array',
+                'departamentos_reevaluaciones.*' => 'exists:departamentos,id',
+                'departamentos_asignar_reevaluaciones' => 'nullable|array',
+                'departamentos_asignar_reevaluaciones.*' => 'exists:departamentos,id',
+            ]);
+
+            $departamentos_agregar_usuarios = array_values(array_map('intval', $request->input('departamentos_agregar_usuarios', [])));
+            $departamentos_reevaluaciones = array_values(array_map('intval', $request->input('departamentos_reevaluaciones', [])));
+            $departamentos_asignar_reevaluaciones = array_values(array_map('intval', $request->input('departamentos_asignar_reevaluaciones', [])));
+
+            Configuracion::updateOrCreate(
+                ['clave' => Configuracion::claveModulo(Configuracion::MODULO_AGREGAR_USUARIOS)],
+                ['valor' => json_encode($departamentos_agregar_usuarios)]
+            );
+
+            Configuracion::updateOrCreate(
+                ['clave' => Configuracion::claveModulo(Configuracion::MODULO_REEVALUACIONES)],
+                ['valor' => json_encode($departamentos_reevaluaciones)]
+            );
+
+            Configuracion::updateOrCreate(
+                ['clave' => Configuracion::claveModulo(Configuracion::MODULO_ASIGNAR_REEVALUACIONES)],
+                ['valor' => json_encode($departamentos_asignar_reevaluaciones)]
+            );
+        } else {
+            $departamentos_agregar_usuarios = Configuracion::departamentosModulo(Configuracion::MODULO_AGREGAR_USUARIOS);
+            $departamentos_reevaluaciones = Configuracion::departamentosModulo(Configuracion::MODULO_REEVALUACIONES, true);
+            $departamentos_asignar_reevaluaciones = Configuracion::departamentosModulo(Configuracion::MODULO_ASIGNAR_REEVALUACIONES);
+        }
+
+        if ($request->input('form_particulas') === '1') {
+            $request->validate([
+                'particulas_emojis' => 'required|string|max:255',
+                'particulas_cantidad' => 'required|integer|min:1|max:200',
+                'particulas_velocidad' => 'required|numeric|min:0.1|max:10',
+                'particulas_tamano' => 'required|integer|min:5|max:100',
+                'particulas_opacidad' => 'required|numeric|min:0.05|max:1',
+                'particulas_direccion' => 'required|in:bottom,bottom-left,bottom-right',
+            ]);
+
+            $emojis = Configuracion::normalizarEmojis((string) $request->input('particulas_emojis'));
+
+            $valoresParticulas = [
+                'particulas_activo' => $request->has('particulas_activo') ? '1' : '0',
+                'particulas_emojis' => implode(',', $emojis),
+                'particulas_cantidad' => (string) $request->input('particulas_cantidad'),
+                'particulas_velocidad' => (string) $request->input('particulas_velocidad'),
+                'particulas_tamano' => (string) $request->input('particulas_tamano'),
+                'particulas_opacidad' => (string) $request->input('particulas_opacidad'),
+                'particulas_direccion' => (string) $request->input('particulas_direccion'),
+                'particulas_rotacion' => $request->has('particulas_rotacion') ? '1' : '0',
+            ];
+
+            foreach ($valoresParticulas as $clave => $valor) {
+                Configuracion::updateOrCreate(
+                    ['clave' => $clave],
+                    ['valor' => $valor]
+                );
+            }
+        }
+
+        $particulasConfig = Configuracion::particulasConfig();
+
         $autor = auth()->id();
 
         LogBalanced::create([
             'autor' => $autor,
             'accion' => "update_configuracion",
             'ip' => request()->ip(),
-            'descripcion' => "Se actualizo la configuracion 'bloqueo_llenado_indicadores' a: " . ($bloqueo === '1' ? 'activado' : 'desactivado') . " y 'fecha_periodo_manual' a: " . ($fecha_periodo_manual === '1' ? 'activado' : 'desactivado') . ($fecha_periodo_manual === '1' ? ' con departamentos: ' . ($departamentos_manual ? implode(', ', $departamentos_manual) : 'ninguno') : '') . ". 'estadisticas_reevaluacion_departamentos': " . ($departamentos_estadisticas ? implode(', ', $departamentos_estadisticas) : 'ninguno'),
+            'descripcion' => "Se actualizo la configuracion 'bloqueo_llenado_indicadores' a: " . ($bloqueo === '1' ? 'activado' : 'desactivado') . " y 'fecha_periodo_manual' a: " . ($fecha_periodo_manual === '1' ? 'activado' : 'desactivado') . ($fecha_periodo_manual === '1' ? ' con departamentos: ' . ($departamentos_manual ? implode(', ', $departamentos_manual) : 'ninguno') : '') . ". 'estadisticas_reevaluacion_departamentos': " . ($departamentos_estadisticas ? implode(', ', $departamentos_estadisticas) : 'ninguno') . ". 'modulo_agregar_usuarios_departamentos': " . ($departamentos_agregar_usuarios ? implode(', ', $departamentos_agregar_usuarios) : 'ninguno') . ". 'modulo_reevaluaciones_departamentos': " . ($departamentos_reevaluaciones ? implode(', ', $departamentos_reevaluaciones) : 'ninguno') . ". 'modulo_asignar_reevaluaciones_departamentos': " . ($departamentos_asignar_reevaluaciones ? implode(', ', $departamentos_asignar_reevaluaciones) : 'ninguno') . ". 'particulas_activo': " . ($particulasConfig['activo'] ? 'activado' : 'desactivado') . " con emojis: " . $particulasConfig['emojis'],
         ]);
 
         session()->flash('success', 'Configuración actualizada correctamente');

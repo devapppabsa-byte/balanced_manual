@@ -29,6 +29,8 @@ class ReevaluacionProveedorController extends Controller
 
     public function gestion_formatos_index()
     {
+
+        
         $formatos = FormatoReevaluacion::withCount(['criterios', 'usuarios'])
             ->with('criterios')
             ->orderBy('id')
@@ -103,6 +105,29 @@ class ReevaluacionProveedorController extends Controller
         $user = auth()->guard('admin')->user();
 
         return 'Id: ' . $user->id . ' - ' . $user->nombre . ' - ' . $user->puesto;
+    }
+
+    private function esContextoUsuarioAsignacion(): bool
+    {
+        return request()->routeIs('reevaluaciones.usuario.*');
+    }
+
+    private function rutaAsignacionFormatos(): string
+    {
+        return $this->esContextoUsuarioAsignacion()
+            ? 'reevaluaciones.usuario.asignacion.formatos'
+            : 'reevaluaciones.asignacion.formatos';
+    }
+
+    private function autorAsignacion(): string
+    {
+        if ($this->esContextoUsuarioAsignacion()) {
+            $user = auth()->user();
+
+            return 'Id: ' . $user->id . ' - ' . $user->name . ' - ' . $user->puesto;
+        }
+
+        return $this->autorAdmin();
     }
 
     private function validarSumaCriterios(FormatoReevaluacion $formato)
@@ -423,7 +448,9 @@ class ReevaluacionProveedorController extends Controller
             }
         }
 
-        return view('admin.asignacion_formatos', compact('usuarios', 'formatos', 'asignaciones', 'asignacionesArea', 'usuarioSeleccionado', 'idsAsignados'));
+        $vista = $this->esContextoUsuarioAsignacion() ? 'user.asignacion_formatos' : 'admin.asignacion_formatos';
+
+        return view($vista, compact('usuarios', 'formatos', 'asignaciones', 'asignacionesArea', 'usuarioSeleccionado', 'idsAsignados'));
     }
 
     public function asignacion_formatos_datos(Request $request)
@@ -474,7 +501,7 @@ class ReevaluacionProveedorController extends Controller
 
     public function asignacion_formatos_sync(Request $request)
     {
-        $autor = 'Id: ' . auth()->guard('admin')->user()->id . ' - ' . auth()->guard('admin')->user()->nombre . ' - ' . auth()->guard('admin')->user()->puesto;
+        $autor = $this->autorAsignacion();
 
         $validator = Validator::make($request->all(), [
             'id_user' => 'required|exists:users,id',
@@ -488,7 +515,7 @@ class ReevaluacionProveedorController extends Controller
         ]);
 
         if ($validator->fails()) {
-            return redirect()->route('reevaluaciones.asignacion.formatos', ['id_user' => $request->input('id_user')])
+            return redirect()->route($this->rutaAsignacionFormatos(), ['id_user' => $request->input('id_user')])
                 ->withErrors($validator)
                 ->withInput();
         }
@@ -508,7 +535,8 @@ class ReevaluacionProveedorController extends Controller
 
         if ($noPermitidos->isNotEmpty()) {
             $nombres = FormatoReevaluacion::whereIn('id', $noPermitidos)->pluck('nombre')->implode(', ');
-            return redirect()->route('reevaluaciones.asignacion.formatos', ['id_user' => $user->id])
+
+            return redirect()->route($this->rutaAsignacionFormatos(), ['id_user' => $user->id])
                 ->withErrors(['No se puede asignar el formato inactivo o inexistente: ' . $nombres . '.']);
         }
 
@@ -538,7 +566,8 @@ class ReevaluacionProveedorController extends Controller
                 'payload' => $request->input('formatos'),
                 'exception' => $e->getMessage(),
             ]);
-            return redirect()->route('reevaluaciones.asignacion.formatos', ['id_user' => $user->id])
+
+            return redirect()->route($this->rutaAsignacionFormatos(), ['id_user' => $user->id])
                 ->withErrors(['Ocurrió un error al guardar la asignación. Por favor inténtalo de nuevo.']);
         }
 
@@ -549,13 +578,13 @@ class ReevaluacionProveedorController extends Controller
             'ip' => request()->ip(),
         ]);
 
-        return redirect()->route('reevaluaciones.asignacion.formatos', ['id_user' => $user->id])
+        return redirect()->route($this->rutaAsignacionFormatos(), ['id_user' => $user->id])
             ->with('success', 'Asignación de formatos para "' . $user->name . '" actualizada correctamente.');
     }
 
     public function asignacion_formato_destroy(FormatoReevaluacionUsuario $asignacion)
     {
-        $autor = 'Id: ' . auth()->guard('admin')->user()->id . ' - ' . auth()->guard('admin')->user()->nombre . ' - ' . auth()->guard('admin')->user()->puesto;
+        $autor = $this->autorAsignacion();
 
         $asignacion->load('formato', 'user');
 
@@ -569,6 +598,190 @@ class ReevaluacionProveedorController extends Controller
         $asignacion->delete();
 
         return back()->with('success', 'Formato "' . $asignacion->formato->nombre . '" desasignado de "' . $asignacion->user->name . '" correctamente.');
+    }
+
+    public function asignacion_formatos_por_formato_index(Request $request)
+    {
+        $formatos = FormatoReevaluacion::where('activo', true)
+            ->withCount('criterios')
+            ->with('criterios.departamento')
+            ->orderBy('nombre')
+            ->get();
+
+        $formatoSeleccionado = null;
+        $usuariosAsignados = collect();
+        $asignaciones = collect();
+
+        if ($request->filled('id_formato')) {
+            $formatoSeleccionado = $formatos->firstWhere('id', (int) $request->id_formato);
+
+            if ($formatoSeleccionado) {
+                $usuariosAsignados = FormatoReevaluacionUsuario::where('id_formato', $formatoSeleccionado->id)
+                    ->pluck('id_user')
+                    ->map(fn ($id) => (int) $id);
+
+                $asignaciones = FormatoReevaluacionUsuario::with('user.departamento')
+                    ->where('id_formato', $formatoSeleccionado->id)
+                    ->orderBy('id_user')
+                    ->get();
+            }
+        }
+
+        return view('admin.asignacion_formatos_por_formato', compact('formatos', 'formatoSeleccionado', 'usuariosAsignados', 'asignaciones'));
+    }
+
+    public function asignacion_formatos_por_formato_datos(Request $request)
+    {
+        $validado = $request->validate([
+            'id_formato' => 'required|exists:formatos_reevaluacion,id',
+        ]);
+
+        $formato = FormatoReevaluacion::withCount('criterios')
+            ->with([
+                'criterios:id,id_formato,id_departamento,posicion',
+                'criterios.departamento:id,nombre',
+            ])
+            ->findOrFail($validado['id_formato']);
+
+        $usuarios = User::with('departamento')->orderBy('name')->get();
+        $idsAsignados = FormatoReevaluacionUsuario::where('id_formato', $formato->id)
+            ->pluck('id_user')
+            ->map(fn ($id) => (int) $id);
+
+        $departamentosArea = $formato->criterios
+            ->pluck('id_departamento')
+            ->filter()
+            ->unique()
+            ->values();
+
+        $usuariosJson = $usuarios->map(function ($user) use ($idsAsignados, $departamentosArea) {
+            $porArea = $departamentosArea->contains($user->id_departamento);
+
+            return [
+                'id' => $user->id,
+                'nombre' => trim($user->name . ' ' . ($user->apellidos ?? '')),
+                'puesto' => $user->puesto,
+                'departamento' => $user->departamento->nombre ?? null,
+                'id_departamento' => $user->id_departamento,
+                'asignado' => $idsAsignados->contains($user->id) || $porArea,
+                'por_area' => $porArea,
+                'area' => $porArea ? ($user->departamento->nombre ?? null) : null,
+            ];
+        });
+
+        return response()->json([
+            'formato' => [
+                'id' => $formato->id,
+                'nombre' => $formato->nombre,
+                'codigo' => $formato->codigo,
+                'tipo_calculo' => $formato->tipo_calculo,
+                'criterios_count' => $formato->criterios_count,
+                'es_por_area' => $departamentosArea->isNotEmpty(),
+                'departamentos_area' => $formato->criterios
+                    ->pluck('departamento')
+                    ->filter()
+                    ->unique('id')
+                    ->pluck('nombre')
+                    ->values(),
+                'activo' => (bool) $formato->activo,
+            ],
+            'usuarios' => $usuariosJson,
+            'total_asignados' => $usuariosJson->where('asignado', true)->count(),
+        ]);
+    }
+
+    public function asignacion_formatos_por_formato_sync(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'id_formato' => 'required|exists:formatos_reevaluacion,id',
+            'usuarios' => 'nullable|array',
+            'usuarios.*' => 'integer|min:1|distinct|exists:users,id',
+        ], [
+            'usuarios.*.integer' => 'Cada usuario debe tener un ID numérico válido.',
+            'usuarios.*.min' => 'Cada usuario debe tener un ID mayor a cero.',
+            'usuarios.*.distinct' => 'Hay usuarios duplicados en la selección.',
+            'usuarios.*.exists' => 'No todos los usuarios seleccionados existen.',
+        ]);
+
+        if ($validator->fails()) {
+            return redirect()->route('reevaluaciones.asignacion.por.formato', ['id_formato' => $request->input('id_formato')])
+                ->withErrors($validator)
+                ->withInput();
+        }
+
+        $formato = FormatoReevaluacion::with([
+            'criterios:id,id_formato,id_departamento,posicion',
+        ])->findOrFail($validator->validated()['id_formato']);
+
+        if (! $formato->activo) {
+            return redirect()->route('reevaluaciones.asignacion.por.formato', ['id_formato' => $formato->id])
+                ->withErrors(['El formato seleccionado está inactivo.']);
+        }
+
+        $seleccionados = collect($validator->validated()['usuarios'] ?? [])
+            ->map(fn ($id) => (int) $id)
+            ->filter(fn ($id) => $id > 0)
+            ->unique()
+            ->values();
+
+        $departamentosArea = $formato->criterios
+            ->pluck('id_departamento')
+            ->filter()
+            ->unique()
+            ->values();
+
+        $usuariosArea = $departamentosArea->isEmpty()
+            ? collect()
+            : User::whereIn('id_departamento', $departamentosArea)
+                ->pluck('id')
+                ->map(fn ($id) => (int) $id);
+
+        $seleccionadosManuales = $seleccionados->diff($usuariosArea);
+
+        $actuales = FormatoReevaluacionUsuario::where('id_formato', $formato->id)
+            ->pluck('id_user')
+            ->map(fn ($id) => (int) $id);
+
+        $aAgregar = $seleccionadosManuales->diff($actuales);
+        $aEliminar = $actuales->diff($seleccionadosManuales)->diff($usuariosArea);
+
+        try {
+            DB::transaction(function () use ($formato, $aAgregar, $aEliminar) {
+                foreach ($aAgregar as $idUser) {
+                    FormatoReevaluacionUsuario::firstOrCreate([
+                        'id_formato' => $formato->id,
+                        'id_user' => $idUser,
+                    ]);
+                }
+
+                if ($aEliminar->isNotEmpty()) {
+                    FormatoReevaluacionUsuario::where('id_formato', $formato->id)
+                        ->whereIn('id_user', $aEliminar)
+                        ->delete();
+                }
+            });
+        } catch (QueryException $e) {
+            Log::warning('Error al sincronizar usuarios de un formato de reevaluación', [
+                'id_formato' => $formato->id,
+                'payload' => $request->input('usuarios'),
+                'exception' => $e->getMessage(),
+            ]);
+
+            return redirect()->route('reevaluaciones.asignacion.por.formato', ['id_formato' => $formato->id])
+                ->withErrors(['Ocurrió un error al guardar la asignación. Por favor inténtalo de nuevo.']);
+        }
+
+        $totalAsignados = $actuales->diff($aEliminar)->merge($aAgregar)->merge($usuariosArea)->unique()->count();
+
+        LogBalanced::create([
+            'autor' => $this->autorAdmin(),
+            'accion' => 'edit',
+            'descripcion' => "Se sincronizaron los usuarios del formato '{$formato->nombre}' (ID: {$formato->id}). Agregados: " . $aAgregar->count() . ", eliminados: " . $aEliminar->count() . ". Total asignado/automático: {$totalAsignados}.",
+            'ip' => request()->ip(),
+        ]);
+
+        return redirect()->route('reevaluaciones.asignacion.por.formato', ['id_formato' => $formato->id])
+            ->with('success', 'Asignación del formato "' . $formato->nombre . '" actualizada correctamente.');
     }
 
     /* ======================================================================

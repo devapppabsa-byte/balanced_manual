@@ -370,7 +370,16 @@
 @php
     $semaforo="";
     $campo_comentario = $campos_llenos->firstWhere('nombre_campo', 'comentario');
-    if($indicador->tipo_indicador == "riesgo"){
+    $valor = (float) $ultimo_mes->informacion_campo;
+    $meta = (float) $indicador->meta_esperada;
+    $variacion = (float) ($indicador->meta_minima ?? 0);
+
+    if($indicador->variacion === "on"){
+        $minimo = $meta - $variacion;
+        $maximo = $meta + $variacion;
+        $semaforo = ($valor >= $minimo && $valor <= $maximo) ? "bg-success" : "bg-danger";
+    }
+    elseif($indicador->tipo_indicador == "riesgo"){
 
         if($indicador->meta_esperada <= $ultimo_mes->informacion_campo){
             $semaforo = "bg-danger";
@@ -380,7 +389,7 @@
         }
     }
 
-    if($indicador->tipo_indicador == "normal"){
+    elseif($indicador->tipo_indicador == "normal"){
 
         if($indicador->meta_esperada < $ultimo_mes->informacion_campo){
             $semaforo = "bg-success";

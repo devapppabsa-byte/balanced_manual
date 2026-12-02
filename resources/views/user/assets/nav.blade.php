@@ -39,25 +39,52 @@
         </a>
     </div>
 
-    <div class="col-auto zoom_link {{ request()->routeIs('reevaluaciones.mis.formatos') || request()->routeIs('reevaluaciones.llenar.formato') || request()->routeIs('reevaluaciones.historial.user') || request()->routeIs('reevaluaciones.detalle.user') ? 'link_selected' : '' }}">
-        <a href="{{route("reevaluaciones.mis.formatos")}}" class="btn btn-transparent text-white text-decoration-none fw-bold">
-            <i class="fa-solid fa-clipboard-check mx-1"></i>
-            Formatos de Reevaluación
-        </a>
+
+    <div style="display:none"> 
+         
+
+        @if (\App\Models\Configuracion::departamentoConAccesoReevaluaciones(Auth::user()->id_departamento ?? 0))
+            <div class="col-auto zoom_link {{ request()->routeIs('reevaluaciones.mis.formatos') || request()->routeIs('reevaluaciones.llenar.formato') || request()->routeIs('reevaluaciones.historial.user') || request()->routeIs('reevaluaciones.detalle.user') ? 'link_selected' : '' }}">
+                <a href="{{route("reevaluaciones.mis.formatos")}}" class="btn btn-transparent text-white text-decoration-none fw-bold">
+                    <i class="fa-solid fa-clipboard-check mx-1"></i>
+                    Formatos de Reevaluación
+                </a>
+            </div>
+    
+            <div class="col-auto zoom_link {{ request()->routeIs('reevaluaciones.estadisticas.user') ? 'link_selected' : '' }}">
+                <a href="{{route("reevaluaciones.estadisticas.user")}}" class="btn btn-transparent text-white text-decoration-none fw-bold">
+                    <i class="fa-solid fa-chart-pie mx-1"></i>
+                    Estadísticas de mis Reevaluaciones
+                </a>
+            </div>
+    
+            @if (\App\Models\Configuracion::departamentoConAccesoEstadisticas(Auth::user()->id_departamento ?? 0))
+                <div class="col-auto zoom_link {{ request()->routeIs('reevaluaciones.estadisticas.todas') || request()->routeIs('reevaluaciones.detalle.todas') ? 'link_selected' : '' }}">
+                    <a href="{{route("reevaluaciones.estadisticas.todas")}}" class="btn btn-transparent text-white text-decoration-none fw-bold">
+                        <i class="fa-solid fa-chart-line mx-1"></i>
+                        Estadísticas Generales de Reevaluación
+                    </a>
+                </div>
+            @endif
+        @endif
+
+        
     </div>
 
-    <div class="col-auto zoom_link {{ request()->routeIs('reevaluaciones.estadisticas.user') ? 'link_selected' : '' }}">
-        <a href="{{route("reevaluaciones.estadisticas.user")}}" class="btn btn-transparent text-white text-decoration-none fw-bold">
-            <i class="fa-solid fa-chart-pie mx-1"></i>
-            Estadísticas de mis Reevaluaciones
-        </a>
-    </div>
+    @if (Auth::user()->tipo_usuario === 'principal' && \App\Models\Configuracion::departamentoConAccesoAgregarUsuarios(Auth::user()->id_departamento ?? 0))
+        <div class="col-auto zoom_link {{ request()->routeIs('perfil.usuario.agregar.*') ? 'link_selected' : '' }}">
+            <a href="{{route('perfil.usuario.agregar.index')}}" class="btn btn-transparent text-white text-decoration-none fw-bold">
+                <i class="fa-solid fa-user-plus mx-1"></i>
+                Agregar Usuario
+            </a>
+        </div>
+    @endif
 
-    @if (\App\Models\Configuracion::departamentoConAccesoEstadisticas(Auth::user()->id_departamento ?? 0))
-        <div class="col-auto zoom_link {{ request()->routeIs('reevaluaciones.estadisticas.todas') || request()->routeIs('reevaluaciones.detalle.todas') ? 'link_selected' : '' }}">
-            <a href="{{route("reevaluaciones.estadisticas.todas")}}" class="btn btn-transparent text-white text-decoration-none fw-bold">
-                <i class="fa-solid fa-chart-line mx-1"></i>
-                Estadísticas Generales de Reevaluación
+    @if (\App\Models\Configuracion::departamentoConAccesoAsignarReevaluaciones(Auth::user()->id_departamento ?? 0))
+        <div class="col-auto zoom_link {{ request()->routeIs('reevaluaciones.usuario.*') ? 'link_selected' : '' }}">
+            <a href="{{route('reevaluaciones.usuario.asignacion.formatos')}}" class="btn btn-transparent text-white text-decoration-none fw-bold">
+                <i class="fa-solid fa-user-check mx-1"></i>
+                Asignar Formatos
             </a>
         </div>
     @endif

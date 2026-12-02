@@ -510,6 +510,51 @@ $meses = collect()
     }
 
 
+    public function agregar_usuario_index()
+    {
+        $departamentos = Departamento::orderBy('nombre')->get();
+
+        return view('user.agregar_usuario', compact('departamentos'));
+    }
+
+
+    public function agregar_usuario_store(Request $request)
+    {
+        $user = auth()->user();
+
+        $request->validate([
+            'nombre_usuario' => 'required|string|max:255',
+            'correo_usuario' => 'required|email|unique:users,email|max:255',
+            'puesto_usuario' => 'required|string|max:255',
+            'password_usuario' => 'required|string|min:6',
+            'tipo_usuario' => 'required|in:principal,lecura',
+            'departamento' => 'required|exists:departamentos,id',
+        ]);
+
+        $departamentoDestino = Departamento::findOrFail($request->departamento);
+
+        $nuevoUsuario = User::create([
+            'name' => $request->nombre_usuario,
+            'email' => $request->correo_usuario,
+            'puesto' => $request->puesto_usuario,
+            'password' => $request->password_usuario,
+            'id_departamento' => $departamentoDestino->id,
+            'tipo_usuario' => $request->tipo_usuario,
+        ]);
+
+        $autor = 'Id: ' . $user->id . ' - ' . $user->name . ' - ' . $user->puesto;
+
+        LogBalanced::create([
+            'autor' => $autor,
+            'accion' => 'add',
+            'descripcion' => 'Se agrego el usuario : ' . $nuevoUsuario->name . ' con el id: ' . $nuevoUsuario->id . ' en el departamento: ' . $departamentoDestino->nombre . ' (ID: ' . $departamentoDestino->id . ')',
+            'ip' => $request->ip(),
+        ]);
+
+        return back()->with('success', 'El usuario fue agregado con exito!');
+    }
+
+
     public function evaluacion_servicio_store(User $user, Request $request){
 
         $autor = 'Id: '.auth()->user()->id.' - '.auth()->user()->name.' - '.auth()->user()->puesto;
@@ -611,6 +656,7 @@ $meses = collect()
         //DATOS DE LA GRAFICA SEPARADOS POR SEMESTRE (enero-junio / julio-diciembre)
         $semestre1 = $resultados->filter(fn($r) => Carbon::parse($r->momento)->month <= 6);
         $semestre2 = $resultados->filter(fn($r) => Carbon::parse($r->momento)->month >= 7);
+
 
         $labels_s1  = $semestre1->map(fn($r) => $r->cliente . ' (' . Carbon::parse($r->momento)->translatedFormat('d/m/y') . ')')->values();
         $valores_s1 = $semestre1->pluck('puntuacion')->map(fn($v) => round($v, 2))->values();

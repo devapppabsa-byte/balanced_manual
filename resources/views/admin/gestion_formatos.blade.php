@@ -46,6 +46,9 @@
                     <a href="{{ route('reevaluaciones.asignacion.formatos') }}" class="btn btn-outline-primary btn-sm">
                         <i class="fa-solid fa-user-check me-1"></i>Asignación a usuarios
                     </a>
+                    <a href="{{ route('reevaluaciones.asignacion.por.formato') }}" class="btn btn-outline-primary btn-sm">
+                        <i class="fa-solid fa-file-circle-check me-1"></i>Asignación por formato
+                    </a>
                     <a href="{{ route('reevaluaciones.estadisticas') }}" class="btn btn-outline-primary btn-sm">
                         <i class="fa-solid fa-chart-pie me-1"></i>Estadísticas
                     </a>
@@ -77,8 +80,8 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                @foreach ($formatos as $i => $formato)
-                                    <tr class="border-bottom">
+                                @foreach ($formatos as $i => $formato) 
+                                    <tr class="border-bottom" style="display: none">
                                         <td class="ps-4"><small class="text-muted">{{ $i + 1 }}</small></td>
                                         <td>
                                              <small class="fw-semibold d-block">{{ $formato->nombre }}</small>

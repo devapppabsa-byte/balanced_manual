@@ -78,6 +78,14 @@
 
 
     <div class="col-auto">
+        <a href="{{ route('orden.dia.index') }}"
+           class="admin-link {{ request()->routeIs('orden.dia.*') ? 'active' : '' }}">
+            <i class="fa-solid fa-list-check"></i>
+            <span>Orden del día</span>
+        </a>
+    </div>
+
+    <div class="col-auto">
         <a href="{{ route('revision.indicadores') }}"
            class="admin-link {{ request()->routeIs('revision.indicadores') ? 'active' : '' }}">
             <i class="fa-solid fa-magnifying-glass"></i>
@@ -138,7 +146,7 @@
     
     <div class="col-auto">
         <a href="{{ route('reevaluaciones.gestion.formatos') }}"
-        class="admin-link {{ request()->routeIs('reevaluaciones.gestion.formatos') || request()->routeIs('reevaluaciones.editar.formato') || request()->routeIs('reevaluaciones.update.formato') || request()->routeIs('reevaluaciones.asignacion.formatos') || request()->routeIs('reevaluaciones.sync.asignacion') || request()->routeIs('reevaluaciones.destroy.asignacion') || request()->routeIs('reevaluaciones.estadisticas') || request()->routeIs('reevaluaciones.detalle.admin') || request()->routeIs('reevaluaciones.vista.previa') ? 'active' : '' }}">
+        class="admin-link {{ request()->routeIs('reevaluaciones.gestion.formatos') || request()->routeIs('reevaluaciones.editar.formato') || request()->routeIs('reevaluaciones.update.formato') || request()->routeIs('reevaluaciones.asignacion.formatos') || request()->routeIs('reevaluaciones.sync.asignacion') || request()->routeIs('reevaluaciones.destroy.asignacion') || request()->routeIs('reevaluaciones.asignacion.por.formato') || request()->routeIs('reevaluaciones.asignacion.por.formato.datos') || request()->routeIs('reevaluaciones.sync.asignacion.por.formato') || request()->routeIs('reevaluaciones.estadisticas') || request()->routeIs('reevaluaciones.detalle.admin') || request()->routeIs('reevaluaciones.vista.previa') ? 'active' : '' }}">
         <i class="fa-solid fa-file-circle-check"></i>
         <span>Reevaluación</span>
     </a>

@@ -37,9 +37,14 @@
     <div class="row justify-content-center">
         <div class="col-12 col-xl-10">
 
-            <a href="{{ route('reevaluaciones.gestion.formatos') }}" class="btn btn-link btn-sm px-0 mb-2">
-                <i class="fa-solid fa-arrow-left me-1"></i>Volver a formatos
-            </a>
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                <a href="{{ route('reevaluaciones.gestion.formatos') }}" class="btn btn-link btn-sm px-0 mb-0">
+                    <i class="fa-solid fa-arrow-left me-1"></i>Volver a formatos
+                </a>
+                <a href="{{ route('reevaluaciones.asignacion.por.formato') }}" class="btn btn-outline-secondary btn-sm">
+                    <i class="fa-solid fa-file-circle-check me-1"></i>Asignar por formato
+                </a>
+            </div>
 
             {{-- Seleccionar usuario --}}
             <div class="card border-0 shadow-sm mb-4">
