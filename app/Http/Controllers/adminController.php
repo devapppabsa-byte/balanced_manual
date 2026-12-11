@@ -157,7 +157,9 @@ $departamentos = Departamento::orderby("created_at", "ASC")->get();
 
         $particulas = Configuracion::particulasConfig();
 
-        return view('admin.configuraciones_llenado', compact('bloqueo', 'activo_fecha_periodo', 'departamentos', 'deptos_manual', 'deptos_estadisticas', 'deptos_agregar_usuarios', 'deptos_reevaluaciones', 'deptos_asignar_reevaluaciones', 'particulas'));
+        $navidadLuces = Configuracion::navidadLucesConfig();
+
+        return view('admin.configuraciones_llenado', compact('bloqueo', 'activo_fecha_periodo', 'departamentos', 'deptos_manual', 'deptos_estadisticas', 'deptos_agregar_usuarios', 'deptos_reevaluaciones', 'deptos_asignar_reevaluaciones', 'particulas', 'navidadLuces'));
 
     }
 
@@ -287,15 +289,77 @@ $departamentos = Departamento::orderby("created_at", "ASC")->get();
             }
         }
 
+        if ($request->input('form_navidad_luces') === '1') {
+            $validarFechaNavidad = function ($attribute, $value, $fail) {
+                if (! checkdate((int) substr($value, 0, 2), (int) substr($value, 3, 2), 2000)) {
+                    $fail('La fecha debe ser válida en formato MM-DD.');
+                }
+            };
+
+            $request->validate([
+                'navidad_luces_start_date' => [
+                    'required',
+                    'string',
+                    'size:5',
+                    'regex:/^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/',
+                    $validarFechaNavidad,
+                ],
+                'navidad_luces_end_date' => [
+                    'required',
+                    'string',
+                    'size:5',
+                    'regex:/^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/',
+                    $validarFechaNavidad,
+                ],
+                'navidad_luces_theme' => [
+                    'present',
+                    'string',
+                    function ($attribute, $value, $fail) {
+                        if (! in_array($value, ['', 'light', 'dark'], true)) {
+                            $fail('El tema seleccionado no es válido.');
+                        }
+                    },
+                ],
+                'navidad_luces_positions' => 'required_if:navidad_luces_activo,1|nullable|array|min:1',
+                'navidad_luces_positions.*' => 'in:top,right,bottom,left',
+            ]);
+
+            $posiciones = array_values(array_intersect(
+                ['top', 'right', 'bottom', 'left'],
+                $request->input('navidad_luces_positions', [])
+            ));
+
+            if (! $posiciones) {
+                $posiciones = ['top', 'right', 'bottom', 'left'];
+            }
+
+            $valoresNavidadLuces = [
+                'navidad_luces_activo' => $request->has('navidad_luces_activo') ? '1' : '0',
+                'navidad_luces_start_date' => (string) $request->input('navidad_luces_start_date'),
+                'navidad_luces_end_date' => (string) $request->input('navidad_luces_end_date'),
+                'navidad_luces_theme' => (string) $request->input('navidad_luces_theme', ''),
+                'navidad_luces_positions' => implode(',', $posiciones),
+            ];
+
+            foreach ($valoresNavidadLuces as $clave => $valor) {
+                Configuracion::updateOrCreate(
+                    ['clave' => $clave],
+                    ['valor' => $valor]
+                );
+            }
+        }
+
         $particulasConfig = Configuracion::particulasConfig();
 
-        $autor = auth()->id();
+        $navidadLucesConfig = Configuracion::navidadLucesConfig();
+
+        $autor = 'Id: ' . auth()->guard('admin')->id() . ' - ' . auth()->guard('admin')->user()->nombre . ' - ' . auth()->guard('admin')->user()->puesto;
 
         LogBalanced::create([
             'autor' => $autor,
             'accion' => "update_configuracion",
             'ip' => request()->ip(),
-            'descripcion' => "Se actualizo la configuracion 'bloqueo_llenado_indicadores' a: " . ($bloqueo === '1' ? 'activado' : 'desactivado') . " y 'fecha_periodo_manual' a: " . ($fecha_periodo_manual === '1' ? 'activado' : 'desactivado') . ($fecha_periodo_manual === '1' ? ' con departamentos: ' . ($departamentos_manual ? implode(', ', $departamentos_manual) : 'ninguno') : '') . ". 'estadisticas_reevaluacion_departamentos': " . ($departamentos_estadisticas ? implode(', ', $departamentos_estadisticas) : 'ninguno') . ". 'modulo_agregar_usuarios_departamentos': " . ($departamentos_agregar_usuarios ? implode(', ', $departamentos_agregar_usuarios) : 'ninguno') . ". 'modulo_reevaluaciones_departamentos': " . ($departamentos_reevaluaciones ? implode(', ', $departamentos_reevaluaciones) : 'ninguno') . ". 'modulo_asignar_reevaluaciones_departamentos': " . ($departamentos_asignar_reevaluaciones ? implode(', ', $departamentos_asignar_reevaluaciones) : 'ninguno') . ". 'particulas_activo': " . ($particulasConfig['activo'] ? 'activado' : 'desactivado') . " con emojis: " . $particulasConfig['emojis'],
+            'descripcion' => "Se actualizo la configuracion 'bloqueo_llenado_indicadores' a: " . ($bloqueo === '1' ? 'activado' : 'desactivado') . " y 'fecha_periodo_manual' a: " . ($fecha_periodo_manual === '1' ? 'activado' : 'desactivado') . ($fecha_periodo_manual === '1' ? ' con departamentos: ' . ($departamentos_manual ? implode(', ', $departamentos_manual) : 'ninguno') : '') . ". 'estadisticas_reevaluacion_departamentos': " . ($departamentos_estadisticas ? implode(', ', $departamentos_estadisticas) : 'ninguno') . ". 'modulo_agregar_usuarios_departamentos': " . ($departamentos_agregar_usuarios ? implode(', ', $departamentos_agregar_usuarios) : 'ninguno') . ". 'modulo_reevaluaciones_departamentos': " . ($departamentos_reevaluaciones ? implode(', ', $departamentos_reevaluaciones) : 'ninguno') . ". 'modulo_asignar_reevaluaciones_departamentos': " . ($departamentos_asignar_reevaluaciones ? implode(', ', $departamentos_asignar_reevaluaciones) : 'ninguno') . ". 'particulas_activo': " . ($particulasConfig['activo'] ? 'activado' : 'desactivado') . " con emojis: " . $particulasConfig['emojis'] . ". 'navidad_luces_activo': " . ($navidadLucesConfig['activo'] ? 'activado' : 'desactivado') . " con fechas: " . $navidadLucesConfig['start_date'] . " a " . $navidadLucesConfig['end_date'] . ", tema: " . ($navidadLucesConfig['theme'] !== '' ? $navidadLucesConfig['theme'] : 'auto') . " y posiciones: " . implode(', ', $navidadLucesConfig['positions']),
         ]);
 
         session()->flash('success', 'Configuración actualizada correctamente');
@@ -536,13 +600,114 @@ $departamentos = Departamento::orderby("created_at", "ASC")->get();
 
 
 
-    public function logs(){
+    public function logs(Request $request){
+
+        $request->validate([
+            'autor' => 'nullable|string|max:120',
+            'departamento' => 'nullable|exists:departamentos,id',
+            'fecha_inicio' => 'nullable|date',
+            'fecha_fin' => 'nullable|date|after_or_equal:fecha_inicio',
+        ]);
 
         $total_logs = LogBalanced::count();
-        $logs = LogBalanced::orderBy('created_at', 'desc' )->simplePaginate(500);
 
-        return view('admin.logs', compact('logs', 'total_logs'));
+        $query = LogBalanced::query();
 
+        $autor = trim((string) $request->input('autor', ''));
+
+        if ($autor !== '') {
+            $termino = str_replace(
+                ['\\', '%', '_'],
+                ['\\\\', '\\%', '\\_'],
+                mb_strtolower($autor, 'UTF-8')
+            );
+
+            $query->whereRaw('LOWER(autor) LIKE ?', ['%' . $termino . '%']);
+        }
+
+        if ($request->filled('departamento')) {
+            $autores = $this->autoresDeDepartamento((int) $request->input('departamento'));
+
+            if ($autores) {
+                $query->whereIn('autor', $autores);
+            } else {
+                $query->whereRaw('1 = 0');
+            }
+        }
+
+        if ($request->filled('fecha_inicio')) {
+            $inicio = Carbon::parse($request->input('fecha_inicio'), config('app.timezone'))
+                ->startOfDay();
+
+            $query->where('created_at', '>=', $inicio);
+        }
+
+        if ($request->filled('fecha_fin')) {
+            $fin = Carbon::parse($request->input('fecha_fin'), config('app.timezone'))
+                ->endOfDay();
+
+            $query->where('created_at', '<=', $fin);
+        }
+
+        $total_filtrados = $query->count();
+
+        $logs = $query->orderBy('created_at', 'desc')->simplePaginate(500)->withQueryString();
+
+        if ($request->ajax()) {
+            return view('admin.partials.logs-resultados', compact('logs', 'total_logs', 'total_filtrados'));
+        }
+
+        $departamentos = Departamento::orderBy('nombre')->get(['id', 'nombre', 'planta']);
+
+        return view('admin.logs', compact('logs', 'total_logs', 'total_filtrados', 'departamentos'));
+
+    }
+
+    private function autoresDeDepartamento(int $idDepartamento): array
+    {
+        $usuarios = User::where('id_departamento', $idDepartamento)->get(['id', 'name']);
+
+        if ($usuarios->isEmpty()) {
+            return [];
+        }
+
+        $autores = LogBalanced::query()->select('autor')->distinct()->pluck('autor');
+        $resultado = [];
+
+        foreach ($autores as $autor) {
+            $autor = trim((string) $autor);
+
+            if ($autor === '') {
+                continue;
+            }
+
+            if ($this->autorPerteneceAUsuarios($autor, $usuarios)) {
+                $resultado[] = $autor;
+            }
+        }
+
+        return array_values(array_unique($resultado));
+    }
+
+    private function autorPerteneceAUsuarios(string $autor, $usuarios): bool
+    {
+        if (str_starts_with($autor, 'Id: ')) {
+            $partes = explode(' - ', substr($autor, 4));
+            $id = (int) trim($partes[0] ?? '');
+            $nombre = trim($partes[1] ?? '');
+
+            return $usuarios->contains(function ($usuario) use ($id, $nombre) {
+                return (int) $usuario->id === $id && $usuario->name === $nombre;
+            });
+        }
+
+        foreach ($usuarios as $usuario) {
+            if (str_starts_with($autor, $usuario->name . ' - ')) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function logs_delete_all(){

@@ -1676,50 +1676,76 @@ $fechas_seleccionar = IndicadorLleno::where('final', 'on')
     ->pluck('periodo');
 
 
-
-
 //FINALIZA PRUEBAS  PARA LO DE LAS GRAFICAS
 $indicadores = Indicador::with('indicadorLleno')->where('id_departamento', $departamento->id)->get();
 //Este codigo es para sacar el cumplimiento normativo
 
+$hoy = Carbon::now(config('app.timezone'));
+$finPeriodo = $hoy->copy()->startOfMonth()->subMonthNoOverflow()->endOfMonth();
+$inicioPeriodo = $finPeriodo->copy()->startOfYear();
+$periodoAnio = $finPeriodo->year;
+$mostrarComparativoAnioAnterior = $hoy->month >= 2;
+$mesesPeriodo = collect();
+$mesesEtiquetas = collect();
 
+for ($fecha = $inicioPeriodo->copy(); $fecha->lte($finPeriodo); $fecha->addMonth()) {
+    $claveMes = $fecha->format('m-y');
+    $mesesPeriodo->push($claveMes);
+    $mesesEtiquetas->put(
+        $claveMes,
+        rtrim(strtolower($fecha->copy()->locale(app()->getLocale())->translatedFormat('M')), '.')
+    );
+}
 
+$totalMesesPeriodo = $mesesPeriodo->count();
+$etiquetaInicioPeriodo = rtrim(strtolower($inicioPeriodo->copy()->locale(app()->getLocale())->translatedFormat('M')), '.');
+$etiquetaFinPeriodo = rtrim(strtolower($finPeriodo->copy()->locale(app()->getLocale())->translatedFormat('M')), '.');
+$periodo_etiqueta = $inicioPeriodo->isSameMonth($finPeriodo)
+    ? $etiquetaFinPeriodo . ' ' . $finPeriodo->year
+    : $etiquetaInicioPeriodo . '–' . $etiquetaFinPeriodo . ' ' . $finPeriodo->year;
 
-$ultimoMes = DB::table('cumplimiento_norma')
-    ->select('mes')
-    ->orderByRaw("STR_TO_DATE(CONCAT('01-', mes), '%d-%m-%y') DESC")
-    ->value('mes');
+$indicadores->each(function ($indicador) use ($inicioPeriodo, $finPeriodo, $totalMesesPeriodo) {
+    $registros = $indicador->indicadorLleno
+        ->filter(function ($registro) use ($inicioPeriodo, $finPeriodo) {
+            if ($registro->final !== 'on' || !$registro->fecha_periodo) {
+                return false;
+            }
 
-$mes = substr($ultimoMes, 0, 2);
-$anio = substr($ultimoMes, 3, 2);
+            return $registro->fecha_periodo->betweenIncluded($inicioPeriodo, $finPeriodo);
+        })
+        ->sortBy(fn ($registro) => $registro->fecha_periodo->timestamp * 100000 + $registro->id);
+
+    $registrosMensuales = $registros
+        ->groupBy(fn ($registro) => $registro->fecha_periodo->format('Y-m'))
+        ->map(fn ($items) => $items->last())
+        ->values();
+
+    $valores = $registrosMensuales->map(fn ($registro) => (float) $registro->informacion_campo);
+
+    $indicador->promedio_periodo_capturado = $totalMesesPeriodo > 0
+        ? round($valores->sum() / $totalMesesPeriodo, 2)
+        : 0;
+
+    $promedio = (float) $indicador->promedio_periodo_capturado;
+
+    if ($indicador->variacion === 'on') {
+        $indicador->estado_promedio = ($promedio >= $indicador->meta_esperada - $indicador->meta_minima
+            && $promedio <= $indicador->meta_esperada + $indicador->meta_minima) ? 'ok' : 'mal';
+    } elseif ($indicador->tipo_indicador === 'riesgo') {
+        $indicador->estado_promedio = $promedio < $indicador->meta_minima ? 'ok' : 'mal';
+    } else {
+        $indicador->estado_promedio = $promedio > $indicador->meta_minima ? 'ok' : 'mal';
+    }
+});
 
 $normas = DB::table('apartado_norma as an')
     ->join('norma as n', 'an.id_norma', '=', 'n.id')
     ->join('departamentos as d', 'n.id_departamento', '=', 'd.id')
-
-    ->leftJoin('cumplimiento_norma as cn', function ($join) use ($mes, $anio) {
-        $join->on('cn.id_apartado_norma', '=', 'an.id')
-            ->whereRaw("SUBSTRING(cn.mes, 1, 2) = ?", [$mes])
-            ->whereRaw("SUBSTRING(cn.mes, 4, 2) = ?", [$anio]);
-    })
-
     ->where('d.id', $departamento->id)
-
     ->select(
         'n.*',
-        DB::raw('COUNT(DISTINCT an.id) as total_apartados'),
-        DB::raw('
-            (
-                SUM(
-                    CASE
-                        WHEN cn.id_apartado_norma IS NOT NULL THEN 1
-                        ELSE 0
-                    END
-                ) / COUNT(DISTINCT an.id)
-            ) * 100 as porcentaje_mes
-        ')
+        DB::raw('COUNT(DISTINCT an.id) as total_apartados')
     )
-
     ->groupBy(
         'n.id',
         'n.nombre',
@@ -1738,6 +1764,126 @@ $normas = DB::table('apartado_norma as an')
     )
     ->get();
 
+$cumplimientosPorNorma = DB::table('cumplimiento_norma as cn')
+    ->join('apartado_norma as an', 'cn.id_apartado_norma', '=', 'an.id')
+    ->join('norma as n', 'an.id_norma', '=', 'n.id')
+    ->where('n.id_departamento', $departamento->id)
+    ->whereIn('cn.mes', $mesesPeriodo->all())
+    ->select('an.id_norma', 'cn.mes', DB::raw('COUNT(DISTINCT cn.id_apartado_norma) as cumplidos'))
+    ->groupBy('an.id_norma', 'cn.mes')
+    ->get()
+    ->groupBy('id_norma');
+
+$normas->each(function ($norma) use ($cumplimientosPorNorma, $totalMesesPeriodo) {
+    $cumplimientos = $cumplimientosPorNorma->get($norma->id, collect());
+    $cumplidos = (int) $cumplimientos->sum('cumplidos');
+    $totalApartados = (int) $norma->total_apartados;
+    $norma->meses_evaluados = $totalMesesPeriodo;
+    $norma->meses_con_datos = $cumplimientos->count();
+
+    $norma->porcentaje_promedio = ($totalApartados > 0 && $totalMesesPeriodo > 0)
+        ? round(($cumplidos / ($totalApartados * $totalMesesPeriodo)) * 100, 2)
+        : 0;
+});
+
+$mesAnterior = $hoy->copy()->subMonthNoOverflow();
+$claveMesAnterior = $mesAnterior->format('m-y');
+$etiquetaMesAnterior = rtrim(strtolower($mesAnterior->copy()->locale(app()->getLocale())->translatedFormat('F Y')), '.');
+
+$normas->each(function ($norma) use ($cumplimientosPorNorma, $claveMesAnterior) {
+    $cumplimientos = $cumplimientosPorNorma->get($norma->id, collect());
+    $registro = $cumplimientos->firstWhere('mes', $claveMesAnterior);
+    $cumplidos = $registro ? (int) $registro->cumplidos : 0;
+    $totalApartados = (int) $norma->total_apartados;
+
+    $norma->mes_anterior_con_datos = (bool) $registro;
+    $norma->apartados_cumplidos_mes_anterior = $cumplidos;
+    $norma->porcentaje_mes_anterior = $totalApartados > 0
+        ? round(($cumplidos / $totalApartados) * 100, 2)
+        : 0;
+});
+
+$promedioNormasMesAnterior = $normas->isEmpty()
+    ? 0
+    : round($normas->avg('porcentaje_mes_anterior'), 2);
+$hayDatosNormasMesAnterior = $normas->contains(fn ($norma) => $norma->mes_anterior_con_datos);
+$normasConDatosMesAnterior = $normas->where('mes_anterior_con_datos', true)->count();
+
+$mesesConDatos = $cumplimientosPorNorma
+    ->flatMap(fn ($cumplimientos) => $cumplimientos->pluck('mes'))
+    ->unique();
+
+$promediosNormasMes = $mesesPeriodo
+    ->map(function ($mes) use ($normas, $cumplimientosPorNorma, $mesesEtiquetas, $mesesConDatos) {
+        $tieneRegistros = $mesesConDatos->contains($mes);
+        $porcentaje = null;
+
+        if ($tieneRegistros) {
+            $valores = $normas->map(function ($norma) use ($cumplimientosPorNorma, $mes) {
+                $cumplimientos = $cumplimientosPorNorma->get($norma->id, collect());
+                $registro = $cumplimientos->firstWhere('mes', $mes);
+                $totalApartados = (int) $norma->total_apartados;
+
+                return ($registro && $totalApartados > 0)
+                    ? ((int) $registro->cumplidos / $totalApartados) * 100
+                    : 0;
+            });
+
+            $porcentaje = $normas->isEmpty() ? 0 : round($valores->avg(), 2);
+        }
+
+        return [
+            'clave' => $mes,
+            'label' => $mesesEtiquetas->get($mes, $mes),
+            'porcentaje' => $porcentaje,
+            'tiene_registros' => $tieneRegistros,
+        ];
+    })
+    ->values();
+
+$promedioNormasAnio = $normas->isEmpty()
+    ? 0
+    : round($normas->avg('porcentaje_promedio'), 2);
+
+$hayDatosNormasPeriodo = $mesesConDatos->isNotEmpty();
+$anioAnterior = $periodoAnio - 1;
+$inicioAnioAnterior = Carbon::create($anioAnterior, 1, 1, 0, 0, 0, config('app.timezone'))->startOfYear();
+$finAnioAnterior = $inicioAnioAnterior->copy()->endOfYear();
+$mesesAnioAnterior = collect();
+
+for ($fecha = $inicioAnioAnterior->copy(); $fecha->lte($finAnioAnterior); $fecha->addMonth()) {
+    $mesesAnioAnterior->push($fecha->format('m-y'));
+}
+
+$totalMesesAnioAnterior = $mesesAnioAnterior->count();
+$cumplimientosPorNormaAnioAnterior = DB::table('cumplimiento_norma as cn')
+    ->join('apartado_norma as an', 'cn.id_apartado_norma', '=', 'an.id')
+    ->join('norma as n', 'an.id_norma', '=', 'n.id')
+    ->where('n.id_departamento', $departamento->id)
+    ->whereIn('cn.mes', $mesesAnioAnterior->all())
+    ->select('an.id_norma', 'cn.mes', DB::raw('COUNT(DISTINCT cn.id_apartado_norma) as cumplidos'))
+    ->groupBy('an.id_norma', 'cn.mes')
+    ->get()
+    ->groupBy('id_norma');
+
+$promediosNormasAnioAnterior = $normas->map(function ($norma) use ($cumplimientosPorNormaAnioAnterior, $totalMesesAnioAnterior) {
+    $cumplimientos = $cumplimientosPorNormaAnioAnterior->get($norma->id, collect());
+    $cumplidos = (int) $cumplimientos->sum('cumplidos');
+    $totalApartados = (int) $norma->total_apartados;
+
+    return [
+        'porcentaje_promedio' => ($totalApartados > 0 && $totalMesesAnioAnterior > 0)
+            ? round(($cumplidos / ($totalApartados * $totalMesesAnioAnterior)) * 100, 2)
+            : 0,
+        'meses_con_datos' => $cumplimientos->count(),
+    ];
+});
+
+$hayDatosNormasAnioAnterior = $promediosNormasAnioAnterior
+    ->contains(fn ($norma) => $norma['meses_con_datos'] > 0);
+$promedioNormasAnioAnterior = $promediosNormasAnioAnterior->isEmpty()
+    ? 0
+    : round($promediosNormasAnioAnterior->pluck('porcentaje_promedio')->avg(), 2);
 
 
 
@@ -1763,7 +1909,7 @@ $normas = DB::table('apartado_norma as an')
 //CODIGO QUE ME AYUDA A MOSTRAR EL CUMPLIMIENTO DE LAS ENCUESTAS
 
 
- return view('admin.lista_indicadores', compact('indicadores', 'departamento', 'encuestas', 'normas', 'fechas_seleccionar'));
+ return view('admin.lista_indicadores', compact('indicadores', 'departamento', 'encuestas', 'normas', 'fechas_seleccionar', 'periodo_etiqueta', 'promediosNormasMes', 'promedioNormasAnio', 'periodoAnio', 'anioAnterior', 'promedioNormasAnioAnterior', 'hayDatosNormasAnioAnterior', 'hayDatosNormasPeriodo', 'mostrarComparativoAnioAnterior', 'etiquetaMesAnterior', 'promedioNormasMesAnterior', 'hayDatosNormasMesAnterior', 'normasConDatosMesAnterior'));
 
 }
 

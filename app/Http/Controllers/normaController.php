@@ -11,6 +11,7 @@ use App\Models\LogBalanced;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Http\Request;
+use Carbon\Carbon;
 
 class normaController extends Controller
 {
@@ -187,6 +188,51 @@ class normaController extends Controller
 
         $apartados = ApartadoNorma::where('id_norma',$norma->id)->get();
 
+        $hoy = Carbon::now(config('app.timezone'));
+        $finPeriodo = $hoy->copy()->startOfMonth()->subMonthNoOverflow()->endOfMonth();
+        $inicioPeriodo = $finPeriodo->copy()->startOfYear();
+        $periodoEsAnioAnterior = $finPeriodo->year < $hoy->year;
+
+        $mesesPeriodo = [];
+        $cursorPeriodo = $inicioPeriodo->copy();
+
+        while ($cursorPeriodo->lessThanOrEqualTo($finPeriodo)) {
+            $mesesPeriodo[] = $cursorPeriodo->format('m-y');
+            $cursorPeriodo->addMonthNoOverflow();
+        }
+
+        $totalMesesPeriodo = count($mesesPeriodo);
+        $mesesCumplidosPorApartado = collect();
+
+        if ($totalMesesPeriodo > 0) {
+            $mesesCumplidosPorApartado = CumplimientoNorma::join(
+                    'apartado_norma',
+                    'cumplimiento_norma.id_apartado_norma',
+                    '=',
+                    'apartado_norma.id'
+                )
+                ->where('apartado_norma.id_norma', $norma->id)
+                ->whereIn('cumplimiento_norma.mes', $mesesPeriodo)
+                ->selectRaw('cumplimiento_norma.id_apartado_norma as apartado_id, COUNT(DISTINCT cumplimiento_norma.mes) as meses_cumplidos')
+                ->groupBy('cumplimiento_norma.id_apartado_norma')
+                ->pluck('meses_cumplidos', 'apartado_id');
+        }
+
+        $apartados->each(function ($apartado) use ($mesesCumplidosPorApartado, $totalMesesPeriodo) {
+            $apartado->meses_cumplidos = (int) ($mesesCumplidosPorApartado[$apartado->id] ?? 0);
+            $apartado->total_meses_periodo = $totalMesesPeriodo;
+            $apartado->porcentaje_cumplimiento = $totalMesesPeriodo > 0
+                ? round(($apartado->meses_cumplidos / $totalMesesPeriodo) * 100, 2)
+                : null;
+        });
+
+        $mesInicioEtiqueta = rtrim($inicioPeriodo->translatedFormat('M'), '.');
+        $mesFinEtiqueta = rtrim($finPeriodo->translatedFormat('M'), '.');
+
+        $periodoEtiqueta = $inicioPeriodo->isSameMonth($finPeriodo)
+            ? $mesFinEtiqueta.' '.$finPeriodo->year
+            : $mesInicioEtiqueta.'–'.$mesFinEtiqueta.' '.$finPeriodo->year;
+
         //mega grafica
         $totalesApartados = ApartadoNorma::select('id_norma')
             ->selectRaw('COUNT(*) as total_apartados')
@@ -246,7 +292,7 @@ class normaController extends Controller
         //mega grafica
 
 
-        return view('admin.apartados_norma', compact('norma', 'apartados', 'labels', 'valores', 'metaMinima', 'metaEsperada'));
+        return view('admin.apartados_norma', compact('norma', 'apartados', 'labels', 'valores', 'metaMinima', 'metaEsperada', 'periodoEtiqueta', 'periodoEsAnioAnterior', 'totalMesesPeriodo'));
    
     }
 
